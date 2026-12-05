@@ -361,3 +361,7 @@ button.row.entry:active, .item-main:active { opacity: 0.6; }
 .howto summary { font-weight: 600; color: var(--link); cursor: pointer; min-height: 32px; }
 .howto ol { padding-left: 20px; margin: 10px 0; line-height: 1.45; }
 .howto li { margin-bottom: 6px; }
+
+/* ===== Этап 6: резервная копия ===== */
+.reminder { display: flex; flex-direction: column; gap: 10px; border-left: 4px solid var(--link); }
+.reminder-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }

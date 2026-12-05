@@ -75,6 +75,8 @@ export interface SettingsMap {
   lastBackupAt: number
   /** Название модели ИИ (не секрет). */
   aiModel: string
+  /** До какого времени не напоминать о резервной копии. */
+  backupSnoozeUntil: number
 }
 
 export interface SettingRow {

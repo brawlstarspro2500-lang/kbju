@@ -8,6 +8,7 @@ import { macrosFor, sumEntries } from '../lib/food'
 import { addDays, dayLabel, todayStr } from '../lib/date'
 import { fmt } from '../lib/num'
 import MacroSummary from '../components/MacroSummary'
+import BackupReminder from '../components/BackupReminder'
 import AddFoodSheet from './AddFoodSheet'
 import PortionSheet from './PortionSheet'
 
@@ -58,6 +59,8 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
       ) : (
         <MacroSummary eaten={eaten} target={effectiveTargets(profile)} />
       )}
+
+      <BackupReminder />
 
       {MEALS.map((meal) => {
         const items = entries.filter((e) => e.meal === meal.id)

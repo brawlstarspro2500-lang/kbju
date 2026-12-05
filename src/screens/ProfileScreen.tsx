@@ -19,6 +19,7 @@ import { fmt, parseNum } from '../lib/num'
 import { todayStr } from '../lib/date'
 import { NumberRow, Section, Segmented, Toggle } from '../components/ui'
 import AiSettings from '../components/AiSettings'
+import DataSection from '../components/DataSection'
 
 export default function ProfileScreen() {
   const profile = useSetting('profile')
@@ -29,6 +30,10 @@ export default function ProfileScreen() {
       <header className="large-title">Профиль</header>
       <ProfileForm initial={profile} />
       <AiSettings />
+      <DataSection />
+      <p className="muted small center version">
+        Версия {__APP_VERSION__} · сборка {new Date(__BUILD_TIME__).toLocaleString('ru-RU')}
+      </p>
       <Section title="Оформление">
         <div className="row">
           <Segmented<Theme>
