@@ -126,3 +126,10 @@ export async function requestPersistentStorage(): Promise<boolean> {
   }
   return false
 }
+
+let lastStamp = 0
+/** Время создания, строго растущее — чтобы порядок записей не путался, даже если они добавлены в одну миллисекунду. */
+export function nextStamp(): number {
+  lastStamp = Math.max(Date.now(), lastStamp + 1)
+  return lastStamp
+}

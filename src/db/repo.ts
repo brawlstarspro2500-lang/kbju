@@ -1,5 +1,5 @@
 // Все изменения данных — здесь. Экраны вызывают эти функции, а не работают с базой напрямую.
-import { db, newId, type Dish, type DishIngredient, type Entry, type Food, type MealType, type Profile } from './db'
+import { db, newId, nextStamp, type Dish, type DishIngredient, type Entry, type Food, type MealType, type Profile } from './db'
 import type { Per100 } from '../lib/food'
 
 export const MEALS: { id: MealType; label: string }[] = [
@@ -29,7 +29,7 @@ export interface NewEntry {
 
 export async function addEntry(e: NewEntry): Promise<string> {
   const id = newId()
-  const now = Date.now()
+  const now = nextStamp()
   await db.transaction('rw', db.entries, db.foods, db.dishes, async () => {
     await db.entries.add({ ...e, id, createdAt: now })
     if (e.foodId) await db.foods.update(e.foodId, { lastUsedAt: now })
@@ -56,8 +56,7 @@ export async function copyMeal(fromDate: string, toDate: string, meal: MealType)
   return db.transaction('rw', db.entries, async () => {
     const src = await db.entries.where('[date+meal]').equals([fromDate, meal]).toArray()
     src.sort((a, b) => a.createdAt - b.createdAt)
-    const now = Date.now()
-    const copies: Entry[] = src.map((e, i) => ({ ...e, id: newId(), date: toDate, createdAt: now + i }))
+    const copies: Entry[] = src.map((e) => ({ ...e, id: newId(), date: toDate, createdAt: nextStamp() }))
     await db.entries.bulkAdd(copies)
     return copies.length
   })
