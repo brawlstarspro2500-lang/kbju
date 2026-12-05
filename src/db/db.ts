@@ -73,6 +73,8 @@ export interface SettingsMap {
   profile: Profile
   theme: Theme
   lastBackupAt: number
+  /** Название модели ИИ (не секрет). */
+  aiModel: string
 }
 
 export interface SettingRow {

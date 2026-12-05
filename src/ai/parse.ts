@@ -1,0 +1,57 @@
+// Проверка ответа ИИ. Ничему не верим на слово: типы, диапазоны, разумность.
+import { validateGrams, validatePer100 } from '../lib/food'
+import { AiError, type AiFoodItem, type AiResult, type Confidence } from './types'
+
+function num(v: unknown): number | null {
+  const n = typeof v === 'string' ? Number(v.replace(',', '.')) : v
+  return typeof n === 'number' && Number.isFinite(n) ? n : null
+}
+
+const CONF: Confidence[] = ['high', 'medium', 'low']
+const round1 = (n: number) => Math.round(n * 10) / 10
+
+/**
+ * Разбор JSON от ИИ в список продуктов.
+ * Ожидаемая форма: { isFood: boolean, items: [{ name, grams, kcal100, protein100, fat100, carbs100, confidence }], comment? }
+ */
+export function parseFoodJson(data: unknown): AiResult {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new AiError('bad_response', 'ИИ прислал ответ в непонятном виде. Попробуйте ещё раз.')
+  const d = data as Record<string, unknown>
+  const rawItems = Array.isArray(d.items) ? d.items : []
+  if (d.isFood === false && rawItems.length === 0) throw new AiError('no_food', 'На фото не видно еды. Сфотографируйте тарелку поближе или добавьте подпись.')
+
+  const items: AiFoodItem[] = []
+  let dropped = 0
+  for (const raw of rawItems.slice(0, 20)) {
+    if (!raw || typeof raw !== 'object') {
+      dropped++
+      continue
+    }
+    const r = raw as Record<string, unknown>
+    const name = typeof r.name === 'string' ? r.name.trim().slice(0, 80) : ''
+    const grams = num(r.grams)
+    const per100 = { kcal: num(r.kcal100), protein: num(r.protein100), fat: num(r.fat100), carbs: num(r.carbs100) }
+    if (!name || validateGrams(grams) !== null || validatePer100({
+      kcal: per100.kcal ?? undefined,
+      protein: per100.protein ?? undefined,
+      fat: per100.fat ?? undefined,
+      carbs: per100.carbs ?? undefined,
+    }) !== null) {
+      dropped++
+      continue
+    }
+    const confidence = CONF.includes(r.confidence as Confidence) ? (r.confidence as Confidence) : 'low'
+    items.push({
+      name,
+      grams: Math.round(grams!),
+      per100: { kcal: Math.round(per100.kcal!), protein: round1(per100.protein!), fat: round1(per100.fat!), carbs: round1(per100.carbs!) },
+      confidence,
+    })
+  }
+  if (items.length === 0) {
+    if (dropped > 0) throw new AiError('bad_response', 'ИИ прислал неправдоподобные цифры. Попробуйте ещё раз или добавьте подпись к фото.')
+    throw new AiError('no_food', 'На фото не видно еды. Сфотографируйте тарелку поближе или добавьте подпись.')
+  }
+  const comment = typeof d.comment === 'string' && d.comment.trim() ? d.comment.trim().slice(0, 300) : undefined
+  return { items, dropped, comment }
+}

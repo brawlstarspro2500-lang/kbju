@@ -329,3 +329,35 @@ button.row.entry:active, .item-main:active { opacity: 0.6; }
 .notice { font-size: 15px; line-height: 1.4; }
 .notice.warn { border-left: 4px solid var(--fat); }
 .link.strong { font-weight: 600; }
+
+/* ===== Этап 5: ИИ ===== */
+.secret { -webkit-text-security: disc; font-family: monospace; }
+.key-actions { justify-content: space-between; }
+.link.danger { color: var(--danger); }
+.photo-preview { margin: 8px 0; border-radius: 16px; overflow: hidden; background: #000; }
+.photo-preview img { width: 100%; max-height: 45vh; object-fit: contain; display: block; }
+.photo-empty {
+  margin: 8px 0; height: 160px; border-radius: 16px; border: 2px dashed var(--separator);
+  display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px;
+}
+.caption { width: 100%; border: 0; background: transparent; padding: 12px 16px; font-size: 17px; resize: none; outline: none; color: var(--text); }
+.review-item { padding: 12px 14px; }
+.review-head { display: flex; align-items: center; gap: 8px; }
+.review-name {
+  flex: 1; min-width: 0; font-size: 17px; font-weight: 600; border: 0; background: var(--fill);
+  border-radius: 8px; padding: 8px 10px; color: var(--text); outline: none;
+}
+.review-del { border: 0; background: none; color: var(--danger); font-size: 26px; width: 44px; height: 44px; flex: none; }
+.review-grams { display: flex; align-items: center; gap: 6px; margin: 8px 0 6px; flex-wrap: wrap; }
+.review-g {
+  width: 90px; font-size: 20px; font-weight: 600; text-align: right; border: 0; background: var(--fill);
+  border-radius: 8px; padding: 6px 10px; color: var(--text); outline: none;
+}
+.review-macros { display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.review-macros span { color: var(--muted); }
+.conf-high { color: var(--accent); }
+.conf-low { color: var(--fat); }
+.btn-row .btn { font-size: 15px; white-space: nowrap; padding-left: 4px; padding-right: 4px; letter-spacing: -0.01em; }
+.howto summary { font-weight: 600; color: var(--link); cursor: pointer; min-height: 32px; }
+.howto ol { padding-left: 20px; margin: 10px 0; line-height: 1.45; }
+.howto li { margin-bottom: 6px; }

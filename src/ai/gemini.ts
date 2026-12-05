@@ -1,0 +1,186 @@
+// Google Gemini API (бесплатный тариф). Запрос идёт прямо из браузера на сервер Google.
+// Ключ передаётся только в заголовке x-goog-api-key — не в адресе, не в логах.
+import { parseFoodJson } from './parse'
+import { AiError, type AiCallOptions, type AiImage, type AiProvider } from './types'
+
+const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/'
+const TIMEOUT_MS = 45000
+
+const SYSTEM = `Ты — помощник по подсчёту калорий. По фото еды определи каждый отдельный продукт или блюдо на фото.
+Для каждого укажи:
+- name: короткое название на русском (например, «Гречка отварная», «Куриная грудка жареная»);
+- grams: примерный вес съедаемой порции в граммах (оценивай по размеру тарелки, приборов, упаковки);
+- kcal100, protein100, fat100, carbs100: калории и белки/жиры/углеводы на 100 г ГОТОВОГО продукта, по типичным справочным значениям;
+- confidence: high, medium или low — насколько ты уверен в продукте и весе.
+Если в подписи пользователя указан вес, способ приготовления или масло — обязательно учти это (вес из подписи важнее твоей оценки).
+Соусы, масло и напитки, если они видны или упомянуты, — отдельными позициями.
+Если на фото нет еды или напитков, верни isFood: false и пустой список items.
+comment — одна короткая фраза на русском, если есть важная оговорка (иначе пусто).
+Отвечай только JSON по схеме.`
+
+const SCHEMA = {
+  type: 'object',
+  properties: {
+    isFood: { type: 'boolean' },
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          grams: { type: 'number' },
+          kcal100: { type: 'number' },
+          protein100: { type: 'number' },
+          fat100: { type: 'number' },
+          carbs100: { type: 'number' },
+          confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+        },
+        required: ['name', 'grams', 'kcal100', 'protein100', 'fat100', 'carbs100', 'confidence'],
+      },
+    },
+    comment: { type: 'string' },
+  },
+  required: ['isFood', 'items'],
+}
+
+interface GeminiError {
+  error?: { code?: number; message?: string; status?: string; details?: { reason?: string }[] }
+}
+
+/** Перевод ошибок Google в понятные сообщения. Текст ключа сюда никогда не попадает. */
+export function mapGeminiError(status: number, body: GeminiError | null): AiError {
+  const e = body?.error
+  const reasons = (e?.details ?? []).map((d) => d?.reason).filter(Boolean)
+  const msg = (e?.message ?? '').toLowerCase()
+
+  if (reasons.includes('API_KEY_INVALID') || status === 401 || msg.includes('api key not valid'))
+    return new AiError('bad_key', 'Неверный ключ. Проверьте, что скопировали его полностью, или создайте новый в Google AI Studio.')
+  if (msg.includes('leaked'))
+    return new AiError('bad_key', 'Google заблокировал этот ключ как утёкший. Удалите его и создайте новый в Google AI Studio.')
+  if (status === 429)
+    return new AiError(
+      'quota',
+      'Лимит бесплатных запросов исчерпан. Подождите минуту и попробуйте снова. Если не помогает — закончился дневной лимит: он обновляется около 9:00 по нидерландскому времени.',
+    )
+  if (status === 403)
+    return new AiError(
+      'forbidden',
+      'Google не разрешает этому ключу распознавание. Проверьте ключ в Google AI Studio (иногда нужно подтвердить аккаунт) или создайте новый.',
+    )
+  if (status === 404)
+    return new AiError('model_not_found', 'Модель с таким названием не найдена. Проверьте название модели в Профиле → Распознавание по фото.')
+  if (status === 400 && (msg.includes('location') || msg.includes('region') || msg.includes('country')))
+    return new AiError('forbidden', 'Google сообщает, что сервис недоступен в вашем регионе для этого ключа.')
+  if (status === 400 && e?.status === 'FAILED_PRECONDITION')
+    return new AiError('forbidden', 'Google отклонил запрос: для этого ключа не выполнено условие (например, бесплатный тариф недоступен). Проверьте ключ в Google AI Studio.')
+  if (status >= 500)
+    return new AiError('server', 'Сервер Google временно не отвечает. Попробуйте через минуту.')
+  return new AiError('bad_request', `Google отклонил запрос (код ${status}). Попробуйте ещё раз.`)
+}
+
+/** Достаёт текст ответа, пропуская «мысли» модели, и проверяет причины блокировки. */
+export function extractText(body: unknown): string {
+  const b = (body ?? {}) as {
+    promptFeedback?: { blockReason?: string }
+    candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[]
+  }
+  if (b.promptFeedback?.blockReason)
+    throw new AiError('blocked', 'Google отказался обрабатывать это фото. Попробуйте другое фото еды.')
+  const c = b.candidates?.[0]
+  if (!c) throw new AiError('bad_response', 'ИИ не прислал ответ. Попробуйте ещё раз.')
+  const text = (c.content?.parts ?? [])
+    .filter((p) => !p.thought && typeof p.text === 'string')
+    .map((p) => p.text)
+    .join('')
+  if (c.finishReason === 'MAX_TOKENS') throw new AiError('truncated', 'Ответ ИИ оборвался на середине. Попробуйте ещё раз или сфотографируйте меньше блюд за раз.')
+  if (c.finishReason && !['STOP', 'FINISH_REASON_UNSPECIFIED'].includes(c.finishReason) && !text)
+    throw new AiError('blocked', 'Google не стал отвечать на это фото. Попробуйте другое фото еды.')
+  if (!text.trim()) throw new AiError('bad_response', 'ИИ прислал пустой ответ. Попробуйте ещё раз.')
+  return text
+}
+
+/** JSON из текста: иногда модель оборачивает его в ```json … ```. */
+export function parseJsonText(text: string): unknown {
+  const t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
+  try {
+    return JSON.parse(t)
+  } catch {
+    throw new AiError('bad_response', 'ИИ прислал ответ в непонятном виде. Попробуйте ещё раз.')
+  }
+}
+
+async function call(opts: AiCallOptions, body: unknown): Promise<unknown> {
+  const fetchFn = opts.fetchFn ?? fetch
+  if (!opts.apiKey) throw new AiError('no_key', 'Сначала добавьте ключ Gemini: Профиль → Распознавание по фото.')
+  if (typeof navigator !== 'undefined' && navigator.onLine === false)
+    throw new AiError('offline', 'Нет интернета. Распознавание по фото работает только онлайн.')
+
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort('timeout'), TIMEOUT_MS)
+  const onOuterAbort = () => ctrl.abort('cancel')
+  opts.signal?.addEventListener('abort', onOuterAbort)
+  try {
+    let res: Response
+    try {
+      res = await fetchFn(BASE + encodeURIComponent(opts.model) + ':generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': opts.apiKey },
+        body: JSON.stringify(body),
+        signal: ctrl.signal,
+      })
+    } catch (e) {
+      if (ctrl.signal.aborted) {
+        if (ctrl.signal.reason === 'cancel') throw new AiError('network', 'Запрос отменён.')
+        throw new AiError('timeout', 'Google не ответил за 45 секунд. Проверьте интернет и попробуйте ещё раз.')
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false)
+        throw new AiError('offline', 'Нет интернета. Распознавание по фото работает только онлайн.')
+      void e
+      throw new AiError('network', 'Не удалось связаться с Google. Проверьте интернет и попробуйте ещё раз.')
+    }
+    let json: unknown = null
+    try {
+      json = await res.json()
+    } catch {
+      /* тело не JSON */
+    }
+    if (!res.ok) throw mapGeminiError(res.status, json as GeminiError)
+    return json
+  } finally {
+    clearTimeout(timer)
+    opts.signal?.removeEventListener('abort', onOuterAbort)
+  }
+}
+
+export const gemini: AiProvider = {
+  id: 'gemini',
+  title: 'Google Gemini',
+  defaultModel: 'gemini-3.5-flash-lite',
+
+  async recognize(image: AiImage, caption: string, opts: AiCallOptions) {
+    const parts: unknown[] = [{ inlineData: { mimeType: image.mimeType, data: image.base64 } }]
+    const c = caption.trim().slice(0, 500)
+    parts.push({ text: c ? `Подпись пользователя: «${c}»` : 'Подписи нет. Оцени по фото.' })
+    const json = await call(opts, {
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: 'user', parts }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseJsonSchema: SCHEMA,
+        temperature: 0.2,
+        maxOutputTokens: 4096,
+      },
+    })
+    return parseFoodJson(parseJsonText(extractText(json)))
+  },
+
+  async check(opts: AiCallOptions) {
+    // Настоящий крошечный запрос: проверяет и ключ, и доступ к модели, и бесплатный тариф.
+    const json = await call(opts, {
+      contents: [{ role: 'user', parts: [{ text: 'Ответь одним словом: ок' }] }],
+      generationConfig: { maxOutputTokens: 16, temperature: 0 },
+    })
+    const c = (json as { candidates?: unknown[] })?.candidates
+    if (!Array.isArray(c)) throw new AiError('bad_response', 'Google ответил, но не так, как ожидалось. Попробуйте ещё раз.')
+  },
+}

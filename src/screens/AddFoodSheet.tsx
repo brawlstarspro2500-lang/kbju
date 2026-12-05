@@ -11,6 +11,7 @@ import FoodList from '../components/FoodList'
 import PortionSheet from './PortionSheet'
 import FoodFormSheet from './FoodFormSheet'
 import BarcodeFlow from './BarcodeFlow'
+import PhotoSheet from './PhotoSheet'
 
 type Filter = 'recent' | 'favorite' | 'all'
 
@@ -23,6 +24,7 @@ export default function AddFoodSheet({ date, meal, onClose }: { date: string; me
   const [picked, setPicked] = useState<AnyItem | null>(null)
   const [creating, setCreating] = useState(false)
   const [scanning, setScanning] = useState(false)
+  const [photo, setPhoto] = useState(false)
 
   const list = useMemo<AnyItem[]>(() => {
     if (!foods || !dishes) return []
@@ -62,11 +64,14 @@ export default function AddFoodSheet({ date, meal, onClose }: { date: string; me
         </div>
       )}
       <div className="btn-row">
+        <button className="btn secondary" onClick={() => setPhoto(true)}>
+          📷 Фото
+        </button>
         <button className="btn secondary" onClick={() => setScanning(true)}>
-          ▥ Штрихкод
+          Штрихкод
         </button>
         <button className="btn secondary" onClick={() => setCreating(true)}>
-          + Новый продукт
+          + Продукт
         </button>
       </div>
       {foods && dishes && (
@@ -98,6 +103,7 @@ export default function AddFoodSheet({ date, meal, onClose }: { date: string; me
           }}
         />
       )}
+      {photo && <PhotoSheet date={date} meal={meal} onClose={() => setPhoto(false)} onDone={onClose} />}
       {scanning && <BarcodeFlow onClose={() => setScanning(false)} onFood={(f) => setPicked(foodItem(f))} />}
       {creating && (
         <FoodFormSheet

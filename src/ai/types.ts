@@ -1,0 +1,70 @@
+// Общие типы распознавания еды по фото. Не зависят от провайдера (Gemini или другой).
+import type { Per100 } from '../lib/food'
+
+export type Confidence = 'high' | 'medium' | 'low'
+
+export interface AiFoodItem {
+  name: string
+  /** Примерный вес порции на фото, г. */
+  grams: number
+  /** Примерные КБЖУ на 100 г. */
+  per100: Per100
+  confidence: Confidence
+}
+
+export interface AiResult {
+  items: AiFoodItem[]
+  /** Сколько позиций из ответа ИИ отброшено как явно неверные. */
+  dropped: number
+  /** Короткий комментарий ИИ (необязательно). */
+  comment?: string
+}
+
+export type AiErrorKind =
+  | 'no_key'
+  | 'offline'
+  | 'network'
+  | 'timeout'
+  | 'bad_key'
+  | 'forbidden'
+  | 'quota'
+  | 'model_not_found'
+  | 'server'
+  | 'blocked'
+  | 'truncated'
+  | 'bad_response'
+  | 'no_food'
+  | 'bad_request'
+
+export class AiError extends Error {
+  constructor(
+    public kind: AiErrorKind,
+    message: string,
+  ) {
+    super(message)
+    this.name = 'AiError'
+  }
+}
+
+export interface AiImage {
+  /** Картинка в base64 без префикса data:. */
+  base64: string
+  mimeType: string
+}
+
+export interface AiCallOptions {
+  apiKey: string
+  model: string
+  signal?: AbortSignal
+  fetchFn?: typeof fetch
+}
+
+/** Любой провайдер ИИ должен уметь это. Чтобы сменить провайдера — напишите новый модуль с этим интерфейсом. */
+export interface AiProvider {
+  id: string
+  title: string
+  defaultModel: string
+  recognize(image: AiImage, caption: string, opts: AiCallOptions): Promise<AiResult>
+  /** Маленький пробный запрос: ключ рабочий и модель доступна. */
+  check(opts: AiCallOptions): Promise<void>
+}
