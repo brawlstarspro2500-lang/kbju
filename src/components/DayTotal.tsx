@@ -1,0 +1,45 @@
+import type { Macros } from '../lib/nutrition'
+import { fmt } from '../lib/num'
+
+/** Общий КБЖУ: крупные цифры в одну строку. */
+export default function DayTotal({ total, title = 'Итого за день', approx }: { total: Macros; title?: string; approx?: boolean }) {
+  const pre = approx ? '≈' : ''
+  return (
+    <div className="day-total" aria-label={title}>
+      <div className="day-total-title">
+        {title}
+        {approx && <span className="badge">есть примерные значения</span>}
+      </div>
+      <div className="day-total-grid">
+        <div>
+          <b>
+            {pre}
+            {fmt(total.kcal)}
+          </b>
+          <span>ккал</span>
+        </div>
+        <div>
+          <b style={{ color: 'var(--protein)' }}>
+            {pre}
+            {fmt(total.protein)}
+          </b>
+          <span>белки, г</span>
+        </div>
+        <div>
+          <b style={{ color: 'var(--fat)' }}>
+            {pre}
+            {fmt(total.fat)}
+          </b>
+          <span>жиры, г</span>
+        </div>
+        <div>
+          <b style={{ color: 'var(--carbs)' }}>
+            {pre}
+            {fmt(total.carbs)}
+          </b>
+          <span>углев., г</span>
+        </div>
+      </div>
+    </div>
+  )
+}

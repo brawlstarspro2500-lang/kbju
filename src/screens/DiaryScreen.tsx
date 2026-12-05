@@ -9,6 +9,7 @@ import { addDays, dayLabel, todayStr } from '../lib/date'
 import { fmt } from '../lib/num'
 import MacroSummary from '../components/MacroSummary'
 import BackupReminder from '../components/BackupReminder'
+import DayTotal from '../components/DayTotal'
 import AddFoodSheet from './AddFoodSheet'
 import PortionSheet from './PortionSheet'
 import PhotoSheet from './PhotoSheet'
@@ -85,6 +86,9 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
       ) : (
         <MacroSummary eaten={eaten} target={effectiveTargets(profile)} />
       )}
+      <div className="card">
+        <DayTotal total={eaten} approx={entries.some((e) => e.approx)} />
+      </div>
 
       <input
         ref={cameraRef}
@@ -118,6 +122,11 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
               <h2>{meal.label}</h2>
               <span className="muted">{items.length > 0 ? `${fmt(total.kcal)} ккал` : ''}</span>
             </div>
+            {items.length > 0 && (
+              <div className="meal-macros">
+                Б {fmt(total.protein)} г · Ж {fmt(total.fat)} г · У {fmt(total.carbs)} г
+              </div>
+            )}
             <div className="group">
               {items.map((e) => {
                 const m = macrosFor(e.per100, e.grams)
