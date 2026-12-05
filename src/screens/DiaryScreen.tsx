@@ -1,0 +1,126 @@
+import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, type Entry, type MealType } from '../db/db'
+import { useSetting } from '../db/hooks'
+import { MEALS, copyMeal, deleteEntry, updateEntry } from '../db/repo'
+import { effectiveTargets } from '../lib/targets'
+import { macrosFor, sumEntries } from '../lib/food'
+import { addDays, dayLabel, todayStr } from '../lib/date'
+import { fmt } from '../lib/num'
+import MacroSummary from '../components/MacroSummary'
+import AddFoodSheet from './AddFoodSheet'
+import PortionSheet from './PortionSheet'
+
+export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => void }) {
+  const profile = useSetting('profile')
+  const [date, setDate] = useState(todayStr())
+  const prevDate = addDays(date, -1)
+  const entries = useLiveQuery(() => db.entries.where('date').equals(date).sortBy('createdAt'), [date])
+  const prevMeals = useLiveQuery(async () => {
+    const list = await db.entries.where('date').equals(prevDate).toArray()
+    return new Set(list.map((e) => e.meal))
+  }, [prevDate])
+  const [adding, setAdding] = useState<MealType | null>(null)
+  const [editing, setEditing] = useState<Entry | null>(null)
+
+  if (profile === undefined || entries === undefined) return null
+
+  const today = todayStr()
+  const eaten = sumEntries(entries)
+
+  return (
+    <>
+      <header className="day-nav">
+        <button className="nav-arrow" onClick={() => setDate(addDays(date, -1))} aria-label="Предыдущий день">
+          ‹
+        </button>
+        <div className="day-title">
+          <div className="day-label">{dayLabel(date, today)}</div>
+          {date !== today && (
+            <button className="link small" onClick={() => setDate(today)}>
+              к сегодня
+            </button>
+          )}
+        </div>
+        <button className="nav-arrow" onClick={() => setDate(addDays(date, 1))} aria-label="Следующий день">
+          ›
+        </button>
+      </header>
+
+      {profile === null ? (
+        <div className="card empty">
+          <p className="empty-title">Добро пожаловать!</p>
+          <p className="muted">Заполните профиль, чтобы рассчитать вашу норму калорий и БЖУ.</p>
+          <button className="btn" onClick={onOpenProfile}>
+            Заполнить профиль
+          </button>
+        </div>
+      ) : (
+        <MacroSummary eaten={eaten} target={effectiveTargets(profile)} />
+      )}
+
+      {MEALS.map((meal) => {
+        const items = entries.filter((e) => e.meal === meal.id)
+        const total = sumEntries(items)
+        const canRepeat = items.length === 0 && prevMeals?.has(meal.id)
+        return (
+          <section className="section meal" key={meal.id}>
+            <div className="meal-head">
+              <h2>{meal.label}</h2>
+              <span className="muted">{items.length > 0 ? `${fmt(total.kcal)} ккал` : ''}</span>
+            </div>
+            <div className="group">
+              {items.map((e) => {
+                const m = macrosFor(e.per100, e.grams)
+                return (
+                  <button key={e.id} className="row item entry" onClick={() => setEditing(e)}>
+                    <span className="item-main">
+                      <span className="item-name">
+                        {e.name}
+                        {e.approx && <span className="badge">≈</span>}
+                      </span>
+                      <span className="item-sub">
+                        {fmt(e.grams)} г · Б {fmt(m.protein, 1)} · Ж {fmt(m.fat, 1)} · У {fmt(m.carbs, 1)}
+                      </span>
+                    </span>
+                    <span className="entry-kcal">{fmt(m.kcal)}</span>
+                  </button>
+                )
+              })}
+              <div className="row meal-actions">
+                <button className="link add" onClick={() => setAdding(meal.id)}>
+                  + Добавить
+                </button>
+                {canRepeat && (
+                  <button
+                    className="link"
+                    onClick={() => copyMeal(prevDate, date, meal.id)}
+                    title="Скопировать этот приём пищи с предыдущего дня"
+                  >
+                    ↻ Как {date === today ? 'вчера' : 'в прошлый день'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </section>
+        )
+      })}
+
+      {adding && <AddFoodSheet date={date} meal={adding} onClose={() => setAdding(null)} />}
+      {editing && (
+        <PortionSheet
+          title="Запись"
+          name={editing.name}
+          per100={editing.per100}
+          initialGrams={editing.grams}
+          meal={editing.meal}
+          approx={editing.approx}
+          saveLabel="Сохранить"
+          onClose={() => setEditing(null)}
+          onSave={(grams, meal) => updateEntry(editing.id, { grams, meal })}
+          onDelete={() => deleteEntry(editing.id)}
+        />
+      )}
+    </>
+  )
+}

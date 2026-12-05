@@ -9,13 +9,8 @@ import type { Macros, BodyParams } from '../lib/nutrition'
 
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
-/** Значения на 100 г продукта. */
-export interface Per100 {
-  kcal: number
-  protein: number
-  fat: number
-  carbs: number
-}
+import type { Per100 } from '../lib/food'
+export type { Per100 }
 
 export interface Food extends Per100 {
   id: string

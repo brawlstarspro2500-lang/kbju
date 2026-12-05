@@ -20,3 +20,14 @@ export function addDays(s: string, days: number): string {
   d.setDate(d.getDate() + days)
   return toDateStr(d)
 }
+
+/** Подпись дня: «Сегодня», «Вчера», «Завтра» или «пт, 4 декабря». */
+export function dayLabel(date: string, today = todayStr()): string {
+  if (date === today) return 'Сегодня'
+  if (date === addDays(today, -1)) return 'Вчера'
+  if (date === addDays(today, 1)) return 'Завтра'
+  const d = parseDateStr(date)
+  const opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'long' }
+  if (d.getFullYear() !== parseDateStr(today).getFullYear()) opts.year = 'numeric'
+  return d.toLocaleDateString('ru-RU', opts)
+}

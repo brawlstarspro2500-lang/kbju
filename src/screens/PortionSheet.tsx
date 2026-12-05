@@ -1,0 +1,105 @@
+import { useState } from 'react'
+import type { MealType } from '../db/db'
+import { MEALS } from '../db/repo'
+import { macrosFor, validateGrams, type Per100 } from '../lib/food'
+import { fmt, parseNum } from '../lib/num'
+import Sheet from '../components/Sheet'
+import { NumberRow, Section, Segmented } from '../components/ui'
+
+const QUICK = [50, 100, 150, 200, 250]
+
+/** Ввод веса порции: для добавления в дневник и для правки записи. */
+export default function PortionSheet({
+  title,
+  name,
+  per100,
+  initialGrams,
+  meal,
+  approx,
+  onClose,
+  onSave,
+  onDelete,
+  saveLabel = 'Добавить',
+}: {
+  title: string
+  name: string
+  per100: Per100
+  initialGrams?: number
+  meal: MealType
+  approx?: boolean
+  onClose: () => void
+  onSave: (grams: number, meal: MealType) => Promise<void>
+  onDelete?: () => Promise<void>
+  saveLabel?: string
+}) {
+  const [grams, setGrams] = useState(initialGrams ? String(initialGrams).replace('.', ',') : '')
+  const [mealSel, setMealSel] = useState<MealType>(meal)
+  const [error, setError] = useState<string | null>(null)
+  const g = parseNum(grams)
+  const m = macrosFor(per100, g ?? 0)
+  const pre = approx ? '≈ ' : ''
+
+  async function save() {
+    const err = validateGrams(g)
+    if (err) return setError(err)
+    await onSave(g!, mealSel)
+    onClose()
+  }
+
+  return (
+    <Sheet title={title} onClose={onClose} action={{ label: saveLabel, onClick: save }}>
+      <div className="portion-name">
+        {name}
+        {approx && <span className="badge">примерно</span>}
+      </div>
+      <p className="muted center small">
+        На 100 г: {pre}
+        {fmt(per100.kcal)} ккал · Б {fmt(per100.protein, 1)} · Ж {fmt(per100.fat, 1)} · У {fmt(per100.carbs, 1)}
+      </p>
+      <Section>
+        <NumberRow label="Вес порции" value={grams} onChange={setGrams} unit="г" placeholder="100" />
+      </Section>
+      <div className="chips">
+        {QUICK.map((q) => (
+          <button key={q} className="chip" onClick={() => setGrams(String(q))}>
+            {q} г
+          </button>
+        ))}
+      </div>
+      <div className="card portion-total">
+        <div className="portion-kcal">
+          {pre}
+          {fmt(m.kcal)} <span className="muted">ккал</span>
+        </div>
+        <div className="portion-macros">
+          <span>Б {fmt(m.protein, 1)} г</span>
+          <span>Ж {fmt(m.fat, 1)} г</span>
+          <span>У {fmt(m.carbs, 1)} г</span>
+        </div>
+      </div>
+      <Section title="Приём пищи">
+        <div className="row">
+          <Segmented<MealType> value={mealSel} onChange={setMealSel} options={MEALS.map((x) => ({ value: x.id, label: x.label }))} />
+        </div>
+      </Section>
+      {error && <p className="error-text">{error}</p>}
+      <div className="actions">
+        <button className="btn wide" onClick={save}>
+          {saveLabel}
+        </button>
+        {onDelete && (
+          <button
+            className="btn wide danger-plain"
+            onClick={async () => {
+              if (!confirm(`Удалить «${name}» из дневника?`)) return
+              await onDelete()
+              onClose()
+            }}
+          >
+            Удалить из дневника
+          </button>
+        )}
+      </div>
+    </Sheet>
+  )
+}

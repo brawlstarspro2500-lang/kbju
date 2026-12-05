@@ -193,3 +193,96 @@ button { cursor: pointer; }
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
 }
 .toast span { flex: 1; }
+
+/* ===== Этап 2: дневник, продукты, окна ===== */
+.center { text-align: center; }
+.small { font-size: 13px; }
+.pad { padding: 24px 16px; }
+.row.flat { padding: 8px 0; }
+.row-label.short { flex: 0 0 96px; }
+.row-input.text { flex: 1; width: auto; text-align: left; }
+.btn.secondary { background: var(--card); color: var(--link); margin: 8px 0 12px; }
+.btn.danger-plain { background: transparent; color: var(--danger); margin-top: 8px; }
+.link.small { font-size: 13px; padding: 0 4px; }
+.link:disabled { opacity: 0.4; }
+
+/* Переход по дням */
+.day-nav { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 4px; }
+.day-title { text-align: center; }
+.day-label { font-size: 28px; font-weight: 700; }
+.nav-arrow {
+  width: 48px; height: 48px; border-radius: 24px; border: 0; background: var(--card);
+  color: var(--link); font-size: 30px; line-height: 1; padding-bottom: 4px;
+}
+.nav-arrow:active { opacity: 0.6; }
+
+/* Приёмы пищи */
+.meal { margin: 20px 0; }
+.meal-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 4px 6px; }
+.meal-head h2 { font-size: 20px; margin: 0; }
+.meal-actions { justify-content: space-between; }
+.link.add { font-weight: 600; padding: 8px 0; }
+
+/* Строки списков */
+.item { gap: 8px; }
+.item-main {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start;
+  border: 0; background: none; padding: 4px 0; text-align: left;
+}
+.item-name { font-size: 17px; overflow-wrap: anywhere; }
+.item-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+button.row.entry:active, .item-main:active { opacity: 0.6; }
+.entry-kcal { font-weight: 600; font-variant-numeric: tabular-nums; }
+.star { border: 0; background: none; font-size: 24px; color: var(--muted); width: 44px; height: 44px; flex: none; }
+.star.on { color: #ffcc00; }
+.badge {
+  display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px;
+  background: var(--fill); color: var(--muted); font-size: 12px; vertical-align: middle;
+}
+
+/* Заголовок с кнопкой */
+.large-title.with-action { display: flex; justify-content: space-between; align-items: center; }
+.round-btn {
+  width: 40px; height: 40px; border-radius: 20px; border: 0; background: var(--accent);
+  color: var(--accent-text); font-size: 26px; line-height: 1;
+}
+
+/* Поиск */
+.search {
+  display: flex; align-items: center; gap: 6px; background: var(--fill); border-radius: 10px;
+  padding: 0 10px; height: 40px; color: var(--muted); margin: 4px 0;
+}
+.search input { flex: 1; border: 0; background: transparent; outline: none; font-size: 17px; color: var(--text); min-width: 0; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search-clear { border: 0; background: var(--muted); color: var(--card); width: 18px; height: 18px; border-radius: 9px; font-size: 14px; line-height: 18px; padding: 0; }
+
+/* Полноэкранные окна */
+.sheet {
+  position: fixed; inset: 0; z-index: 30; background: var(--bg);
+  display: flex; flex-direction: column; animation: sheet-in 0.25s ease-out;
+}
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 8px) 6px calc(env(safe-area-inset-left) + 8px);
+  border-bottom: 0.5px solid var(--separator); background: var(--tabbar);
+}
+.sheet-title { flex: 1; text-align: center; font-size: 17px; font-weight: 600; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-btn { min-width: 90px; min-height: 44px; font-size: 17px; }
+.bar-btn:last-child { text-align: right; }
+.bar-btn.strong { font-weight: 600; }
+.sheet-body {
+  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 8px calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 16px);
+  width: 100%; max-width: 640px; margin: 0 auto;
+}
+
+/* Порция */
+.portion-name { font-size: 22px; font-weight: 700; text-align: center; margin: 16px 0 4px; overflow-wrap: anywhere; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: -12px 0 12px; }
+.chip { border: 0; background: var(--card); border-radius: 16px; padding: 8px 14px; min-height: 36px; font-size: 15px; }
+.chip:active { background: var(--fill); }
+.portion-total { text-align: center; }
+.portion-kcal { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.portion-kcal .muted { font-size: 17px; font-weight: 400; }
+.portion-macros { display: flex; justify-content: center; gap: 16px; color: var(--muted); margin-top: 4px; }

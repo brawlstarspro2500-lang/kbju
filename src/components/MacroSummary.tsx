@@ -22,7 +22,9 @@ function Bar({ label, eaten, target, color }: { label: string; eaten: number; ta
   )
 }
 
-export default function MacroSummary({ eaten, target }: { eaten: Macros; target: Macros }) {
+export default function MacroSummary({ eaten: raw, target }: { eaten: Macros; target: Macros }) {
+  // Округляем съеденное до целых, чтобы «съедено + осталось» всегда сходилось с нормой.
+  const eaten: Macros = { kcal: Math.round(raw.kcal), protein: Math.round(raw.protein), fat: Math.round(raw.fat), carbs: Math.round(raw.carbs) }
   const left = target.kcal - eaten.kcal
   const pct = target.kcal > 0 ? Math.min(1, eaten.kcal / target.kcal) : 0
   const R = 52

@@ -1,0 +1,92 @@
+// Все изменения данных — здесь. Экраны вызывают эти функции, а не работают с базой напрямую.
+import { db, newId, type Entry, type Food, type MealType } from './db'
+import type { Per100 } from '../lib/food'
+
+export const MEALS: { id: MealType; label: string }[] = [
+  { id: 'breakfast', label: 'Завтрак' },
+  { id: 'lunch', label: 'Обед' },
+  { id: 'dinner', label: 'Ужин' },
+  { id: 'snack', label: 'Перекусы' },
+]
+
+export const MEAL_LABEL: Record<MealType, string> = Object.fromEntries(MEALS.map((m) => [m.id, m.label])) as Record<
+  MealType,
+  string
+>
+
+// ---------- Записи дневника ----------
+
+export interface NewEntry {
+  date: string
+  meal: MealType
+  name: string
+  grams: number
+  per100: Per100
+  foodId?: string
+  dishId?: string
+  approx?: boolean
+}
+
+export async function addEntry(e: NewEntry): Promise<string> {
+  const id = newId()
+  const now = Date.now()
+  await db.transaction('rw', db.entries, db.foods, db.dishes, async () => {
+    await db.entries.add({ ...e, id, createdAt: now })
+    if (e.foodId) await db.foods.update(e.foodId, { lastUsedAt: now })
+    if (e.dishId) await db.dishes.update(e.dishId, { lastUsedAt: now })
+  })
+  return id
+}
+
+export async function updateEntry(id: string, changes: Partial<Pick<Entry, 'grams' | 'meal' | 'date' | 'name'>>) {
+  await db.entries.update(id, changes)
+}
+
+export async function deleteEntry(id: string) {
+  await db.entries.delete(id)
+}
+
+export async function entriesForDate(date: string): Promise<Entry[]> {
+  const list = await db.entries.where('date').equals(date).toArray()
+  return list.sort((a, b) => a.createdAt - b.createdAt)
+}
+
+/** Скопировать приём пищи с одного дня на другой («как вчера»). Возвращает число добавленных записей. */
+export async function copyMeal(fromDate: string, toDate: string, meal: MealType): Promise<number> {
+  return db.transaction('rw', db.entries, async () => {
+    const src = await db.entries.where('[date+meal]').equals([fromDate, meal]).toArray()
+    src.sort((a, b) => a.createdAt - b.createdAt)
+    const now = Date.now()
+    const copies: Entry[] = src.map((e, i) => ({ ...e, id: newId(), date: toDate, createdAt: now + i }))
+    await db.entries.bulkAdd(copies)
+    return copies.length
+  })
+}
+
+// ---------- Продукты ----------
+
+export interface FoodInput extends Per100 {
+  name: string
+  brand?: string
+  barcode?: string
+  source?: Food['source']
+}
+
+export async function createFood(f: FoodInput): Promise<string> {
+  const id = newId()
+  await db.foods.add({ ...f, name: f.name.trim(), brand: f.brand?.trim() || undefined, id, createdAt: Date.now() })
+  return id
+}
+
+export async function updateFood(id: string, f: Partial<FoodInput>) {
+  await db.foods.update(id, { ...f, ...(f.name !== undefined ? { name: f.name.trim() } : {}) })
+}
+
+/** Удаление продукта. Уже записанные в дневник порции не меняются — у них своя копия КБЖУ. */
+export async function deleteFood(id: string) {
+  await db.foods.delete(id)
+}
+
+export async function toggleFavorite(food: Food) {
+  await db.foods.update(food.id, { favorite: food.favorite ? 0 : 1 })
+}
