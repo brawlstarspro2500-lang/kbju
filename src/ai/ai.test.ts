@@ -136,3 +136,47 @@ describe('запрос к Gemini', () => {
     await expect(p).rejects.toMatchObject({ kind: 'network' })
   })
 })
+
+describe('распознавание текста', () => {
+  const json = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status }))
+  it('текст уходит в запрос, ответ разбирается так же, как для фото', async () => {
+    let sent: { contents: { parts: { text: string }[] }[]; systemInstruction: { parts: { text: string }[] }; generationConfig: Record<string, unknown> } | null = null
+    const fetchFn: typeof fetch = (_u, init) => {
+      sent = JSON.parse(String(init?.body))
+      return json(200, {
+        candidates: [
+          {
+            finishReason: 'STOP',
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    isFood: true,
+                    items: [{ name: 'Дабл Биг Тейсти', grams: 389, kcal100: 260, protein100: 13.5, fat100: 16.5, carbs100: 14.6, confidence: 'high' }],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      })
+    }
+    const r = await gemini.recognizeText('  дабл биг тейсти  ', { apiKey: 'K', model: 'm', fetchFn })
+    expect(r.items[0]).toMatchObject({ name: 'Дабл Биг Тейсти', grams: 389, confidence: 'high' })
+    expect(sent!.contents[0].parts[0].text).toBe('дабл биг тейсти')
+    expect(sent!.systemInstruction.parts[0].text).toMatch(/официальн/)
+    expect(sent!.generationConfig.responseMimeType).toBe('application/json')
+    expect('tools' in sent!).toBe(false) // поиск Google на бесплатном тарифе недоступен — не включаем
+  })
+  it('пустой текст — без запроса', async () => {
+    let called = false
+    const fetchFn: typeof fetch = () => ((called = true), json(200, {}))
+    await expect(gemini.recognizeText('   ', { apiKey: 'K', model: 'm', fetchFn })).rejects.toMatchObject({ kind: 'no_food' })
+    expect(called).toBe(false)
+  })
+  it('«не еда»', async () => {
+    const fetchFn: typeof fetch = () =>
+      json(200, { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"isFood":false,"items":[]}' }] } }] })
+    await expect(gemini.recognizeText('погода в Амстердаме', { apiKey: 'K', model: 'm', fetchFn })).rejects.toMatchObject({ kind: 'no_food' })
+  })
+})

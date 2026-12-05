@@ -374,3 +374,7 @@ button.row.entry:active, .item-main:active { opacity: 0.6; }
 .day-total-grid b { display: block; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .day-total-grid span { font-size: 12px; color: var(--muted); }
 .meal-macros { font-size: 13px; color: var(--muted); margin: -2px 4px 6px; }
+.ai-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.ai-row .photo-cta { margin: 0; padding: 12px 6px; white-space: nowrap; }
+.btn.secondary-strong { background: var(--card); color: var(--accent); border: 2px solid var(--accent); }
+.chips .chip { text-align: left; }

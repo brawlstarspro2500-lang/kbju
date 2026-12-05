@@ -12,6 +12,7 @@ import PortionSheet from './PortionSheet'
 import FoodFormSheet from './FoodFormSheet'
 import BarcodeFlow from './BarcodeFlow'
 import PhotoSheet from './PhotoSheet'
+import TextAiSheet from './TextAiSheet'
 
 type Filter = 'recent' | 'favorite' | 'all'
 
@@ -25,6 +26,7 @@ export default function AddFoodSheet({ date, meal, onClose }: { date: string; me
   const [creating, setCreating] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [photo, setPhoto] = useState(false)
+  const [textAi, setTextAi] = useState(false)
 
   const list = useMemo<AnyItem[]>(() => {
     if (!foods || !dishes) return []
@@ -74,6 +76,9 @@ export default function AddFoodSheet({ date, meal, onClose }: { date: string; me
           + Продукт
         </button>
       </div>
+      <button className="btn wide secondary" onClick={() => setTextAi(true)}>
+        ✍️ Описать текстом — ИИ посчитает КБЖУ
+      </button>
       {foods && dishes && (
         <FoodList
           foods={list}
@@ -103,6 +108,7 @@ export default function AddFoodSheet({ date, meal, onClose }: { date: string; me
           }}
         />
       )}
+      {textAi && <TextAiSheet date={date} meal={meal} onClose={() => setTextAi(false)} onDone={onClose} />}
       {photo && <PhotoSheet date={date} meal={meal} onClose={() => setPhoto(false)} onDone={onClose} />}
       {scanning && <BarcodeFlow onClose={() => setScanning(false)} onFood={(f) => setPicked(foodItem(f))} />}
       {creating && (

@@ -13,6 +13,7 @@ import DayTotal from '../components/DayTotal'
 import AddFoodSheet from './AddFoodSheet'
 import PortionSheet from './PortionSheet'
 import PhotoSheet from './PhotoSheet'
+import TextAiSheet from './TextAiSheet'
 import { useApiKey } from '../components/AiSettings'
 
 export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => void }) {
@@ -22,6 +23,7 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
   const apiKey = useApiKey()
   const cameraRef = useRef<HTMLInputElement>(null)
   const [photo, setPhoto] = useState<{ file?: File; meal: MealType } | null>(null)
+  const [textMeal, setTextMeal] = useState<MealType | null>(null)
   // Приложение на iPhone может «висеть» в памяти несколько дней. Если был открыт «сегодня»,
   // а наступил новый день — при возвращении в приложение переключаемся на новый «сегодня».
   const shownToday = useRef(todayStr())
@@ -102,13 +104,18 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
           if (f) setPhoto({ file: f, meal: mealByTime() })
         }}
       />
-      <button
-        className="btn wide photo-cta"
-        onClick={() => (apiKey ? cameraRef.current?.click() : setPhoto({ meal: mealByTime() }))}
-      >
-        📷 Сфотографировать еду
-      </button>
-      <p className="muted small center photo-cta-hint">ИИ определит продукты, вес и КБЖУ — вы проверите и добавите</p>
+      <div className="ai-row">
+        <button
+          className="btn photo-cta"
+          onClick={() => (apiKey ? cameraRef.current?.click() : setPhoto({ meal: mealByTime() }))}
+        >
+          📷 Фото еды
+        </button>
+        <button className="btn photo-cta secondary-strong" onClick={() => setTextMeal(mealByTime())}>
+          ✍️ Написать
+        </button>
+      </div>
+      <p className="muted small center photo-cta-hint">ИИ посчитает КБЖУ по фото или по описанию — вы проверите и добавите</p>
 
       <BackupReminder />
 
@@ -182,6 +189,7 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
           onDone={() => setPhoto(null)}
         />
       )}
+      {textMeal && <TextAiSheet date={date} meal={textMeal} onClose={() => setTextMeal(null)} onDone={() => setTextMeal(null)} />}
       {adding && <AddFoodSheet date={date} meal={adding} onClose={() => setAdding(null)} />}
       {editing && (
         <PortionSheet

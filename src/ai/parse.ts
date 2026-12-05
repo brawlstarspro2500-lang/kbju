@@ -18,7 +18,7 @@ export function parseFoodJson(data: unknown): AiResult {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new AiError('bad_response', 'ИИ прислал ответ в непонятном виде. Попробуйте ещё раз.')
   const d = data as Record<string, unknown>
   const rawItems = Array.isArray(d.items) ? d.items : []
-  if (d.isFood === false && rawItems.length === 0) throw new AiError('no_food', 'На фото не видно еды. Сфотографируйте тарелку поближе или добавьте подпись.')
+  if (d.isFood === false && rawItems.length === 0) throw new AiError('no_food', 'ИИ не нашёл здесь еды. Сфотографируйте тарелку поближе или опишите блюдо подробнее.')
 
   const items: AiFoodItem[] = []
   let dropped = 0
@@ -50,7 +50,7 @@ export function parseFoodJson(data: unknown): AiResult {
   }
   if (items.length === 0) {
     if (dropped > 0) throw new AiError('bad_response', 'ИИ прислал неправдоподобные цифры. Попробуйте ещё раз или добавьте подпись к фото.')
-    throw new AiError('no_food', 'На фото не видно еды. Сфотографируйте тарелку поближе или добавьте подпись.')
+    throw new AiError('no_food', 'ИИ не нашёл здесь еды. Сфотографируйте тарелку поближе или опишите блюдо подробнее.')
   }
   const comment = typeof d.comment === 'string' && d.comment.trim() ? d.comment.trim().slice(0, 300) : undefined
   return { items, dropped, comment }

@@ -65,6 +65,8 @@ export interface AiProvider {
   title: string
   defaultModel: string
   recognize(image: AiImage, caption: string, opts: AiCallOptions): Promise<AiResult>
+  /** КБЖУ по текстовому описанию («дабл биг тейсти и картошка фри»). */
+  recognizeText(text: string, opts: AiCallOptions): Promise<AiResult>
   /** Маленький пробный запрос: ключ рабочий и модель доступна. */
   check(opts: AiCallOptions): Promise<void>
 }

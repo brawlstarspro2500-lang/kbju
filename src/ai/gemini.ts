@@ -18,6 +18,17 @@ const SYSTEM = `Ты — помощник по подсчёту калорий. 
 comment — одна короткая фраза на русском, если есть важная оговорка (иначе пусто).
 Отвечай только JSON по схеме.`
 
+const SYSTEM_TEXT = `Ты — помощник по подсчёту калорий. Пользователь пишет по-русски, что он съел или выпил.
+Разбей описание на отдельные продукты, блюда и напитки. Для каждого укажи:
+- name: короткое понятное название на русском (для блюд из ресторанов — с названием сети, например «Дабл Биг Тейсти (Вкусно — и точка)» или «Биг Мак (McDonald's)»);
+- grams: вес порции в граммах. Если пользователь указал вес или количество (штуки, ложки, стакан, «большая порция») — пересчитай в граммы. Если не указал — возьми стандартную порцию; для блюд сетей фастфуда и упакованных товаров — официальный вес порции;
+- kcal100, protein100, fat100, carbs100: калории и белки/жиры/углеводы на 100 г. Для блюд сетей и известных товаров используй официальные данные производителя, если ты их знаешь; иначе — типичные справочные значения;
+- confidence: high, если уверен в составе и цифрах (например, официальные данные известного блюда); medium — типичная оценка; low — сильно гадаешь.
+Напитки (кофе, сок, газировка) — тоже позиции, если указаны. Соусы и масло — отдельно, если упомянуты.
+Если в тексте нет еды или напитков — isFood: false и пустой items.
+comment — одна короткая фраза на русском, если есть важная оговорка (например, «размер картошки не указан — взята средняя»), иначе пусто.
+Отвечай только JSON по схеме.`
+
 const SCHEMA = {
   type: 'object',
   properties: {
@@ -164,6 +175,22 @@ export const gemini: AiProvider = {
     const json = await call(opts, {
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: 'user', parts }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseJsonSchema: SCHEMA,
+        temperature: 0.2,
+        maxOutputTokens: 4096,
+      },
+    })
+    return parseFoodJson(parseJsonText(extractText(json)))
+  },
+
+  async recognizeText(text: string, opts: AiCallOptions) {
+    const t = text.trim().slice(0, 1000)
+    if (!t) throw new AiError('no_food', 'Напишите, что вы съели.')
+    const json = await call(opts, {
+      systemInstruction: { parts: [{ text: SYSTEM_TEXT }] },
+      contents: [{ role: 'user', parts: [{ text: t }] }],
       generationConfig: {
         responseMimeType: 'application/json',
         responseJsonSchema: SCHEMA,
