@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Entry, type MealType } from '../db/db'
 import { useSetting } from '../db/hooks'
-import { MEALS, copyMeal, deleteEntry, updateEntry } from '../db/repo'
+import { MEALS, copyMeal, deleteEntry, mealByTime, updateEntry } from '../db/repo'
 import { effectiveTargets } from '../lib/targets'
 import { macrosFor, sumEntries } from '../lib/food'
 import { addDays, dayLabel, todayStr } from '../lib/date'
@@ -11,11 +11,16 @@ import MacroSummary from '../components/MacroSummary'
 import BackupReminder from '../components/BackupReminder'
 import AddFoodSheet from './AddFoodSheet'
 import PortionSheet from './PortionSheet'
+import PhotoSheet from './PhotoSheet'
+import { useApiKey } from '../components/AiSettings'
 
 export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => void }) {
   const profile = useSetting('profile')
   const [date, setDate] = useState(todayStr())
   const [copying, setCopying] = useState(false)
+  const apiKey = useApiKey()
+  const cameraRef = useRef<HTMLInputElement>(null)
+  const [photo, setPhoto] = useState<{ file?: File; meal: MealType } | null>(null)
   // Приложение на iPhone может «висеть» в памяти несколько дней. Если был открыт «сегодня»,
   // а наступил новый день — при возвращении в приложение переключаемся на новый «сегодня».
   const shownToday = useRef(todayStr())
@@ -81,6 +86,26 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
         <MacroSummary eaten={eaten} target={effectiveTargets(profile)} />
       )}
 
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) setPhoto({ file: f, meal: mealByTime() })
+        }}
+      />
+      <button
+        className="btn wide photo-cta"
+        onClick={() => (apiKey ? cameraRef.current?.click() : setPhoto({ meal: mealByTime() }))}
+      >
+        📷 Сфотографировать еду
+      </button>
+      <p className="muted small center photo-cta-hint">ИИ определит продукты, вес и КБЖУ — вы проверите и добавите</p>
+
       <BackupReminder />
 
       {MEALS.map((meal) => {
@@ -139,6 +164,15 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
         )
       })}
 
+      {photo && (
+        <PhotoSheet
+          date={date}
+          meal={photo.meal}
+          initialFile={photo.file}
+          onClose={() => setPhoto(null)}
+          onDone={() => setPhoto(null)}
+        />
+      )}
       {adding && <AddFoodSheet date={date} meal={adding} onClose={() => setAdding(null)} />}
       {editing && (
         <PortionSheet

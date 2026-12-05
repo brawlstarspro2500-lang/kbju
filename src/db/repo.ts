@@ -14,6 +14,15 @@ export const MEAL_LABEL: Record<MealType, string> = Object.fromEntries(MEALS.map
   string
 >
 
+/** Приём пищи по времени суток — для кнопки «Сфотографировать еду». Его можно поменять на экране проверки. */
+export function mealByTime(d = new Date()): MealType {
+  const h = d.getHours()
+  if (h >= 4 && h < 11) return 'breakfast'
+  if (h >= 11 && h < 16) return 'lunch'
+  if (h >= 16 && h < 21) return 'dinner'
+  return 'snack'
+}
+
 // ---------- Записи дневника ----------
 
 export interface NewEntry {

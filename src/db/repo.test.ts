@@ -86,3 +86,11 @@ describe('исправления', () => {
     expect(((await db.settings.get('profile'))?.value as { weightKg: number }).weightKg).toBe(80)
   })
 })
+
+describe('приём пищи по времени', () => {
+  it('утро, день, вечер, ночь', async () => {
+    const { mealByTime } = await import('./repo')
+    const at = (h: number) => mealByTime(new Date(2026, 11, 5, h, 30))
+    expect([at(8), at(13), at(19), at(23), at(2)]).toEqual(['breakfast', 'lunch', 'dinner', 'snack', 'snack'])
+  })
+})

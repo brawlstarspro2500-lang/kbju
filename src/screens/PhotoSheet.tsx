@@ -9,7 +9,20 @@ import Sheet from '../components/Sheet'
 import ReviewSheet from './ReviewSheet'
 
 /** Фото еды → ИИ → экран проверки. Ничего не сохраняется без подтверждения. */
-export default function PhotoSheet({ date, meal, onClose, onDone }: { date: string; meal: MealType; onClose: () => void; onDone: () => void }) {
+export default function PhotoSheet({
+  date,
+  meal,
+  initialFile,
+  onClose,
+  onDone,
+}: {
+  date: string
+  meal: MealType
+  /** Фото, уже снятое кнопкой на главном экране. */
+  initialFile?: File
+  onClose: () => void
+  onDone: () => void
+}) {
   const key = useApiKey()
   const model = useAiModel()
   const [photo, setPhoto] = useState<{ base64: string; mimeType: string; previewUrl: string } | null>(null)
@@ -22,6 +35,10 @@ export default function PhotoSheet({ date, meal, onClose, onDone }: { date: stri
   const galleryRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(() => {
+    if (initialFile) void onFile(initialFile)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile])
 
   async function onFile(f: File | undefined) {
     if (!f) return
