@@ -20,20 +20,22 @@ export default function PortionSheet({
   onSave,
   onDelete,
   saveLabel = 'Добавить',
+  deleteLabel = 'Удалить из дневника',
 }: {
   title: string
   name: string
   per100: Per100
   initialGrams?: number
-  meal: MealType
+  meal?: MealType
   approx?: boolean
   onClose: () => void
-  onSave: (grams: number, meal: MealType) => Promise<void>
+  onSave: (grams: number, meal: MealType) => Promise<void> | void
   onDelete?: () => Promise<void>
   saveLabel?: string
+  deleteLabel?: string
 }) {
   const [grams, setGrams] = useState(initialGrams ? String(initialGrams).replace('.', ',') : '')
-  const [mealSel, setMealSel] = useState<MealType>(meal)
+  const [mealSel, setMealSel] = useState<MealType>(meal ?? 'breakfast')
   const [error, setError] = useState<string | null>(null)
   const g = parseNum(grams)
   const m = macrosFor(per100, g ?? 0)
@@ -57,11 +59,11 @@ export default function PortionSheet({
         {fmt(per100.kcal)} ккал · Б {fmt(per100.protein, 1)} · Ж {fmt(per100.fat, 1)} · У {fmt(per100.carbs, 1)}
       </p>
       <Section>
-        <NumberRow label="Вес порции" value={grams} onChange={setGrams} unit="г" placeholder="100" />
+        <NumberRow label="Вес порции" value={grams} onChange={(v) => { setGrams(v); setError(null) }} unit="г" placeholder="100" />
       </Section>
       <div className="chips">
         {QUICK.map((q) => (
-          <button key={q} className="chip" onClick={() => setGrams(String(q))}>
+          <button key={q} className="chip" onClick={() => { setGrams(String(q)); setError(null) }}>
             {q} г
           </button>
         ))}
@@ -77,11 +79,11 @@ export default function PortionSheet({
           <span>У {fmt(m.carbs, 1)} г</span>
         </div>
       </div>
-      <Section title="Приём пищи">
+      {meal && (<Section title="Приём пищи">
         <div className="row">
           <Segmented<MealType> value={mealSel} onChange={setMealSel} options={MEALS.map((x) => ({ value: x.id, label: x.label }))} />
         </div>
-      </Section>
+      </Section>)}
       {error && <p className="error-text">{error}</p>}
       <div className="actions">
         <button className="btn wide" onClick={save}>
@@ -91,12 +93,12 @@ export default function PortionSheet({
           <button
             className="btn wide danger-plain"
             onClick={async () => {
-              if (!confirm(`Удалить «${name}» из дневника?`)) return
+              if (!confirm(`${deleteLabel}: «${name}»?`)) return
               await onDelete()
               onClose()
             }}
           >
-            Удалить из дневника
+            {deleteLabel}
           </button>
         )}
       </div>

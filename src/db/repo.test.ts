@@ -48,3 +48,20 @@ describe('дневник', () => {
     expect(list[0].per100).toEqual(per100)
   })
 })
+
+describe('вес', () => {
+  it('одна запись на день, свежий вес попадает в профиль', async () => {
+    const { setWeight } = await import('./repo')
+    await db.settings.put({
+      key: 'profile',
+      value: { sex: 'male', age: 30, heightCm: 180, weightKg: 80, activity: 'moderate', goal: 'lose', manual: null, updatedAt: 0 },
+    })
+    await setWeight('2026-12-01', 79.5)
+    await setWeight('2026-12-01', 79.2)
+    expect(await db.weights.count()).toBe(1)
+    expect(((await db.settings.get('profile'))?.value as { weightKg: number }).weightKg).toBe(79.2)
+    // запись задним числом не меняет профиль
+    await setWeight('2026-11-20', 81)
+    expect(((await db.settings.get('profile'))?.value as { weightKg: number }).weightKg).toBe(79.2)
+  })
+})

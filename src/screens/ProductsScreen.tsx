@@ -1,63 +1,86 @@
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type Food } from '../db/db'
-import { toggleFavorite } from '../db/repo'
+import { db, type Dish, type Food } from '../db/db'
+import { toggleDishFavorite, toggleFavorite } from '../db/repo'
 import { searchFoods } from '../lib/food'
+import { byName, dishItem, foodItem, type AnyItem } from '../lib/items'
 import SearchField from '../components/SearchField'
 import FoodList from '../components/FoodList'
 import { Segmented } from '../components/ui'
 import FoodFormSheet from './FoodFormSheet'
+import DishFormSheet from './DishFormSheet'
 
-type Filter = 'all' | 'favorite'
+type Filter = 'foods' | 'dishes' | 'favorite'
 
 export default function ProductsScreen() {
   const foods = useLiveQuery(() => db.foods.toArray(), [])
+  const dishes = useLiveQuery(() => db.dishes.toArray(), [])
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<Filter>('all')
-  const [editing, setEditing] = useState<Food | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [filter, setFilter] = useState<Filter>('foods')
+  const [editFood, setEditFood] = useState<Food | null>(null)
+  const [editDish, setEditDish] = useState<Dish | null>(null)
+  const [creating, setCreating] = useState<'food' | 'dish' | null>(null)
 
-  const list = useMemo(() => {
-    if (!foods) return []
-    const base = filter === 'favorite' ? foods.filter((f) => f.favorite) : foods
-    return query.trim() ? searchFoods(base, query) : [...base].sort((a, b) => a.name.localeCompare(b.name, 'ru'))
-  }, [foods, query, filter])
+  const list = useMemo<AnyItem[]>(() => {
+    if (!foods || !dishes) return []
+    const fi = foods.map(foodItem)
+    const di = dishes.map(dishItem)
+    const base: AnyItem[] = filter === 'foods' ? fi : filter === 'dishes' ? di : [...fi, ...di].filter((x) => x.favorite)
+    return query.trim() ? searchFoods(base, query) : [...base].sort(byName)
+  }, [foods, dishes, query, filter])
+
+  const pick = (x: AnyItem) => (x.kind === 'food' ? setEditFood(x.food) : setEditDish(x.dish))
+  const star = (x: AnyItem) => (x.kind === 'food' ? toggleFavorite(x.food) : toggleDishFavorite(x.dish))
 
   return (
     <>
       <header className="large-title with-action">
         Продукты
-        <button className="round-btn" onClick={() => setCreating(true)} aria-label="Новый продукт">
+        <button
+          className="round-btn"
+          onClick={() => setCreating(filter === 'dishes' ? 'dish' : 'food')}
+          aria-label={filter === 'dishes' ? 'Новое блюдо' : 'Новый продукт'}
+        >
           +
         </button>
       </header>
-      <SearchField value={query} onChange={setQuery} placeholder="Найти продукт" />
+      <SearchField value={query} onChange={setQuery} placeholder={filter === 'dishes' ? 'Найти блюдо' : 'Найти продукт'} />
       <div className="row flat">
         <Segmented<Filter>
           value={filter}
           onChange={setFilter}
           options={[
-            { value: 'all', label: `Все${foods ? ' · ' + foods.length : ''}` },
+            { value: 'foods', label: 'Продукты' },
+            { value: 'dishes', label: 'Блюда' },
             { value: 'favorite', label: 'Избранное' },
           ]}
         />
       </div>
-      {foods && (
+      {filter === 'dishes' && (
+        <button className="btn wide secondary" onClick={() => setCreating('dish')}>
+          + Новое блюдо из ингредиентов
+        </button>
+      )}
+      {foods && dishes && (
         <FoodList
           foods={list}
           emptyText={
             query.trim()
               ? 'Ничего не нашлось.'
               : filter === 'favorite'
-                ? 'Нажмите ☆ у продукта, чтобы добавить его в избранное.'
-                : 'Здесь будут ваши продукты. Нажмите «+», чтобы добавить первый.'
+                ? 'Нажмите ☆ у продукта или блюда, чтобы добавить в избранное.'
+                : filter === 'dishes'
+                  ? 'Соберите блюдо из продуктов — например, суп или плов, — и добавляйте его в дневник одной строкой.'
+                  : 'Здесь будут ваши продукты. Нажмите «+», чтобы добавить первый.'
           }
-          onPick={setEditing}
-          onStar={toggleFavorite}
+          onPick={pick}
+          onStar={star}
         />
       )}
-      {editing && <FoodFormSheet food={editing} onClose={() => setEditing(null)} />}
-      {creating && <FoodFormSheet initialName={query.trim()} onClose={() => setCreating(false)} />}
+      {editFood && <FoodFormSheet food={editFood} onClose={() => setEditFood(null)} />}
+      {editDish && <DishFormSheet dish={editDish} onClose={() => setEditDish(null)} />}
+      {creating === 'food' && <FoodFormSheet initialName={query.trim()} onClose={() => setCreating(null)} />}
+      {creating === 'dish' && <DishFormSheet onClose={() => setCreating(null)} />}
     </>
   )
 }

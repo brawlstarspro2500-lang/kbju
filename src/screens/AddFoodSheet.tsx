@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type Food, type MealType } from '../db/db'
-import { MEAL_LABEL, addEntry, toggleFavorite } from '../db/repo'
+import { db, type MealType } from '../db/db'
+import { MEAL_LABEL, addEntry, toggleDishFavorite, toggleFavorite } from '../db/repo'
 import { searchFoods } from '../lib/food'
+import { byName, dishItem, foodItem, type AnyItem } from '../lib/items'
 import Sheet from '../components/Sheet'
 import SearchField from '../components/SearchField'
 import { Segmented } from '../components/ui'
@@ -12,37 +13,39 @@ import FoodFormSheet from './FoodFormSheet'
 
 type Filter = 'recent' | 'favorite' | 'all'
 
-/** Выбор продукта для добавления в дневник. */
+/** Выбор продукта или блюда для добавления в дневник. */
 export default function AddFoodSheet({ date, meal, onClose }: { date: string; meal: MealType; onClose: () => void }) {
   const foods = useLiveQuery(() => db.foods.toArray(), [])
+  const dishes = useLiveQuery(() => db.dishes.toArray(), [])
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('recent')
-  const [picked, setPicked] = useState<Food | null>(null)
+  const [picked, setPicked] = useState<AnyItem | null>(null)
   const [creating, setCreating] = useState(false)
 
-  const list = useMemo(() => {
-    if (!foods) return []
-    if (query.trim()) return searchFoods(foods, query)
+  const list = useMemo<AnyItem[]>(() => {
+    if (!foods || !dishes) return []
+    const all: AnyItem[] = [...foods.map(foodItem), ...dishes.map(dishItem)]
+    if (query.trim()) return searchFoods(all, query)
     if (filter === 'recent')
-      return foods
+      return all
         .filter((f) => f.lastUsedAt)
         .sort((a, b) => (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0))
         .slice(0, 30)
-    if (filter === 'favorite') return foods.filter((f) => f.favorite).sort((a, b) => a.name.localeCompare(b.name, 'ru'))
-    return [...foods].sort((a, b) => a.name.localeCompare(b.name, 'ru'))
-  }, [foods, query, filter])
+    if (filter === 'favorite') return all.filter((f) => f.favorite).sort(byName)
+    return all.sort(byName)
+  }, [foods, dishes, query, filter])
 
   const emptyText = query.trim()
     ? 'Ничего не нашлось. Добавьте новый продукт.'
     : filter === 'recent'
-      ? 'Здесь появятся продукты, которые вы недавно ели.'
+      ? 'Здесь появятся продукты и блюда, которые вы недавно ели.'
       : filter === 'favorite'
-        ? 'Нажмите ☆ у продукта, чтобы добавить его в избранное.'
+        ? 'Нажмите ☆, чтобы добавить в избранное.'
         : 'Продуктов пока нет. Добавьте первый.'
 
   return (
     <Sheet title={MEAL_LABEL[meal]} onClose={onClose}>
-      <SearchField value={query} onChange={setQuery} placeholder="Найти продукт" />
+      <SearchField value={query} onChange={setQuery} placeholder="Найти продукт или блюдо" />
       {!query.trim() && (
         <div className="row flat">
           <Segmented<Filter>
@@ -59,7 +62,14 @@ export default function AddFoodSheet({ date, meal, onClose }: { date: string; me
       <button className="btn wide secondary" onClick={() => setCreating(true)}>
         + Новый продукт{query.trim() ? ` «${query.trim()}»` : ''}
       </button>
-      {foods && <FoodList foods={list} emptyText={emptyText} onPick={setPicked} onStar={toggleFavorite} />}
+      {foods && dishes && (
+        <FoodList
+          foods={list}
+          emptyText={emptyText}
+          onPick={setPicked}
+          onStar={(x) => (x.kind === 'food' ? toggleFavorite(x.food) : toggleDishFavorite(x.dish))}
+        />
+      )}
 
       {picked && (
         <PortionSheet
@@ -75,7 +85,7 @@ export default function AddFoodSheet({ date, meal, onClose }: { date: string; me
               name: picked.name,
               grams,
               per100: { kcal: picked.kcal, protein: picked.protein, fat: picked.fat, carbs: picked.carbs },
-              foodId: picked.id,
+              ...(picked.kind === 'food' ? { foodId: picked.id } : { dishId: picked.id }),
             })
             onClose()
           }}
@@ -87,7 +97,7 @@ export default function AddFoodSheet({ date, meal, onClose }: { date: string; me
           onClose={() => setCreating(false)}
           onSaved={async (id) => {
             const f = await db.foods.get(id)
-            if (f) setPicked(f)
+            if (f) setPicked(foodItem(f))
           }}
         />
       )}

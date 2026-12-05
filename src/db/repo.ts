@@ -1,5 +1,5 @@
 // Все изменения данных — здесь. Экраны вызывают эти функции, а не работают с базой напрямую.
-import { db, newId, type Entry, type Food, type MealType } from './db'
+import { db, newId, type Dish, type DishIngredient, type Entry, type Food, type MealType, type Profile } from './db'
 import type { Per100 } from '../lib/food'
 
 export const MEALS: { id: MealType; label: string }[] = [
@@ -89,4 +89,55 @@ export async function deleteFood(id: string) {
 
 export async function toggleFavorite(food: Food) {
   await db.foods.update(food.id, { favorite: food.favorite ? 0 : 1 })
+}
+
+// ---------- Блюда ----------
+
+
+export interface DishInput {
+  name: string
+  ingredients: DishIngredient[]
+  cookedWeight?: number
+}
+
+export async function createDish(d: DishInput): Promise<string> {
+  const id = newId()
+  await db.dishes.add({ ...d, name: d.name.trim(), id, createdAt: Date.now() })
+  return id
+}
+
+export async function updateDish(id: string, d: DishInput) {
+  await db.dishes.update(id, { ...d, name: d.name.trim(), cookedWeight: d.cookedWeight })
+}
+
+export async function deleteDish(id: string) {
+  await db.dishes.delete(id)
+}
+
+export async function toggleDishFavorite(dish: Dish) {
+  await db.dishes.update(dish.id, { favorite: dish.favorite ? 0 : 1 })
+}
+
+// ---------- Вес ----------
+
+/**
+ * Записать вес на дату (одна запись на день). Если это самая свежая запись —
+ * вес в профиле тоже обновляется, и норма пересчитывается.
+ */
+export async function setWeight(date: string, weightKg: number) {
+  await db.transaction('rw', db.weights, db.settings, async () => {
+    const existing = await db.weights.where('date').equals(date).first()
+    if (existing) await db.weights.update(existing.id, { weightKg })
+    else await db.weights.add({ id: newId(), date, weightKg })
+    const latest = await db.weights.orderBy('date').last()
+    if (latest && latest.date === date) {
+      const row = await db.settings.get('profile')
+      const profile = row?.value as Profile | undefined
+      if (profile) await db.settings.put({ key: 'profile', value: { ...profile, weightKg, updatedAt: Date.now() } })
+    }
+  })
+}
+
+export async function deleteWeight(id: string) {
+  await db.weights.delete(id)
 }
