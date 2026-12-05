@@ -10,16 +10,24 @@ import { fmt } from '../lib/num'
 import MacroSummary from '../components/MacroSummary'
 import BackupReminder from '../components/BackupReminder'
 import DayTotal from '../components/DayTotal'
+import WaterCard from '../components/WaterCard'
+import Reminders from '../components/Reminders'
+import { useFeatures } from '../components/FeaturesSection'
 import AddFoodSheet from './AddFoodSheet'
 import PortionSheet from './PortionSheet'
 import PhotoSheet from './PhotoSheet'
 import TextAiSheet from './TextAiSheet'
+import DayScoreSheet from './DayScoreSheet'
 import { useApiKey } from '../components/AiSettings'
 
 export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => void }) {
   const profile = useSetting('profile')
   const [date, setDate] = useState(todayStr())
   const [copying, setCopying] = useState(false)
+  const features = useFeatures()
+  const [tick, setTick] = useState(0)
+  const [scoreOpen, setScoreOpen] = useState(false)
+  const scores = useSetting('dayScores')
   const apiKey = useApiKey()
   const cameraRef = useRef<HTMLInputElement>(null)
   const [photo, setPhoto] = useState<{ file?: File; meal: MealType } | null>(null)
@@ -29,6 +37,7 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
   const shownToday = useRef(todayStr())
   useEffect(() => {
     const onWake = () => {
+      setTick((t) => t + 1)
       const now = todayStr()
       if (now !== shownToday.current) {
         setDate((d) => (d === shownToday.current ? now : d))
@@ -89,8 +98,10 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
         <MacroSummary eaten={eaten} target={effectiveTargets(profile)} />
       )}
       <div className="card">
-        <DayTotal total={eaten} approx={entries.some((e) => e.approx)} />
+        <DayTotal total={eaten} approx={entries.some((e) => e.approx)} onOpen={() => setScoreOpen(true)} score={scores?.[date]?.score} />
       </div>
+      {features && date === today && <Reminders today={today} features={features} tick={tick} />}
+      {features?.water && <WaterCard date={date} goalMl={features.waterGoalMl} />}
 
       <input
         ref={cameraRef}
@@ -189,6 +200,7 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
           onDone={() => setPhoto(null)}
         />
       )}
+      {scoreOpen && <DayScoreSheet date={date} entries={entries} profile={profile} onClose={() => setScoreOpen(false)} />}
       {textMeal && <TextAiSheet date={date} meal={textMeal} onClose={() => setTextMeal(null)} onDone={() => setTextMeal(null)} />}
       {adding && <AddFoodSheet date={date} meal={adding} onClose={() => setAdding(null)} />}
       {editing && (

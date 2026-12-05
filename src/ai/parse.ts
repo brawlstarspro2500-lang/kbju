@@ -1,6 +1,6 @@
 // Проверка ответа ИИ. Ничему не верим на слово: типы, диапазоны, разумность.
 import { validateGrams, validatePer100 } from '../lib/food'
-import { AiError, type AiFoodItem, type AiResult, type Confidence } from './types'
+import { AiError, type AiFoodItem, type AiResult, type Confidence, type FoodSource } from './types'
 
 function num(v: unknown): number | null {
   const n = typeof v === 'string' ? Number(v.replace(',', '.')) : v
@@ -46,6 +46,7 @@ export function parseFoodJson(data: unknown): AiResult {
       grams: Math.round(grams!),
       per100: { kcal: Math.round(per100.kcal!), protein: round1(per100.protein!), fat: round1(per100.fat!), carbs: round1(per100.carbs!) },
       confidence,
+      ...(['my', 'off', 'ai'].includes(r.source as string) ? { source: r.source as FoodSource } : {}),
     })
   }
   if (items.length === 0) {

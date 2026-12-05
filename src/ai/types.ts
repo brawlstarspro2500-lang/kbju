@@ -1,5 +1,6 @@
 // Общие типы распознавания еды по фото. Не зависят от провайдера (Gemini или другой).
 import type { Per100 } from '../lib/food'
+import type { DayScoreInput, DayScoreResult } from './score'
 
 export type Confidence = 'high' | 'medium' | 'low'
 
@@ -10,7 +11,11 @@ export interface AiFoodItem {
   /** Примерные КБЖУ на 100 г. */
   per100: Per100
   confidence: Confidence
+  /** Откуда цифры: ваши продукты, Open Food Facts или оценка ИИ. */
+  source?: FoodSource
 }
+
+export type FoodSource = 'my' | 'off' | 'ai'
 
 export interface AiResult {
   items: AiFoodItem[]
@@ -67,6 +72,8 @@ export interface AiProvider {
   recognize(image: AiImage, caption: string, opts: AiCallOptions): Promise<AiResult>
   /** КБЖУ по текстовому описанию («дабл биг тейсти и картошка фри»). */
   recognizeText(text: string, opts: AiCallOptions): Promise<AiResult>
+  /** Оценка дня 1–100 с коротким выводом и советами. */
+  scoreDay(input: DayScoreInput, opts: AiCallOptions): Promise<DayScoreResult>
   /** Маленький пробный запрос: ключ рабочий и модель доступна. */
   check(opts: AiCallOptions): Promise<void>
 }

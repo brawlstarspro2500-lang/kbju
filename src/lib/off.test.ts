@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fetchOff, parseOffResponse } from './off'
+import { fetchOff, parseOffResponse, parseOffSearch, searchOff } from './off'
 import { cleanBarcode, isValidBarcode, normalizeScanned, upcEtoA } from './barcode'
 
 describe('штрихкоды', () => {
@@ -97,4 +97,34 @@ describe('UPC-E и нормализация', () => {
   })
   it('UPC-A → EAN-13', () => expect(normalizeScanned('036000291452', 'UPC_A')).toBe('0036000291452'))
   it('ошибка распознавания отбрасывается', () => expect(normalizeScanned('3017620422004', 'EAN_13')).toBeNull())
+})
+
+describe('поиск Open Food Facts', () => {
+  const sample = {
+    hits: [
+      { code: '4870003180193', product_name: 'Гречка', brands: ['xx:Мистраль'], nutriments: { 'energy-kcal_100g': 335, fat_100g: 3.3, carbohydrates_100g: 60.7, proteins_100g: 12.6 } },
+      { code: '1', product_name: 'Без БЖУ', nutriments: { 'energy-kcal_100g': 100 } },
+      { code: '2', product_name: 'Ошибка', nutriments: { 'energy-kcal_100g': 5000, fat_100g: 1, carbohydrates_100g: 1, proteins_100g: 1 } },
+      { code: '3', nutriments: { 'energy-kcal_100g': 100, fat_100g: 1, carbohydrates_100g: 1, proteins_100g: 1 } },
+      { code: '4', product_name: 'Только кДж', nutriments: { 'energy-kj_100g': 418.4, fat_100g: 1, carbohydrates_100g: 20, proteins_100g: 2 } },
+    ],
+  }
+  it('берёт только правдоподобные товары с полным КБЖУ', () => {
+    const r = parseOffSearch(sample)
+    expect(r.map((x) => x.name)).toEqual(['Гречка', 'Только кДж'])
+    expect(r[0]).toMatchObject({ brand: 'Мистраль', per100: { kcal: 335, protein: 12.6 } })
+    expect(r[1].per100.kcal).toBe(100)
+  })
+  it('мусор', () => {
+    expect(parseOffSearch(null)).toEqual([])
+    expect(parseOffSearch({ hits: 'x' })).toEqual([])
+  })
+  it('сбой сети — не исключение, а { error }', async () => {
+    const r = await searchOff('гречка', () => Promise.reject(new TypeError('x')))
+    expect(r).toEqual({ error: 'Open Food Facts не ответил' })
+  })
+  it('успех', async () => {
+    const r = await searchOff('гречка', () => Promise.resolve(new Response(JSON.stringify(sample))))
+    expect('results' in r && r.results).toHaveLength(2)
+  })
 })

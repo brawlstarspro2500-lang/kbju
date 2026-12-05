@@ -1,13 +1,14 @@
 // Резервная копия: все данные дневника в один JSON-файл.
 // API-ключ ИИ хранится отдельно (localStorage) и в копию НЕ попадает.
 import { validateBody, type BodyParams } from '../lib/nutrition'
-import { db, type Dish, type Entry, type Food, type SettingRow, type WeightRecord } from './db'
+import { mergeFeatures } from './repo'
+import { db, type WaterRecord, type Dish, type Entry, type Food, type SettingRow, type WeightRecord } from './db'
 
 export const BACKUP_APP = 'kbju'
 export const BACKUP_FORMAT = 1
 
 /** Настройки, которые переносятся в копию. Всё остальное (служебное) — нет. */
-const SETTINGS_IN_BACKUP = ['profile', 'theme', 'aiModel']
+const SETTINGS_IN_BACKUP = ['profile', 'theme', 'aiModel', 'features']
 
 export interface BackupData {
   settings: SettingRow[]
@@ -15,6 +16,7 @@ export interface BackupData {
   dishes: Dish[]
   entries: Entry[]
   weights: WeightRecord[]
+  water: WaterRecord[]
 }
 
 export interface BackupFile {
@@ -44,6 +46,7 @@ const validators: { [K in keyof BackupData]: (r: unknown) => boolean } = {
     if (!o || !SETTINGS_IN_BACKUP.includes(o.key)) return false
     if (o.key === 'theme') return ['auto', 'light', 'dark'].includes(o.value as string)
     if (o.key === 'aiModel') return isStr(o.value) && (o.value as string).length < 100
+    if (o.key === 'features') return !!o.value && typeof o.value === 'object'
     // profile: параметры тела в разумных пределах, ручная норма — числа ≥ 0 или null
     const p = o.value as Partial<BodyParams> & { manual?: unknown }
     if (!p || typeof p !== 'object' || ![p.age, p.heightCm, p.weightKg].every(isNum) || validateBody(p) !== null) return false
@@ -73,6 +76,10 @@ const validators: { [K in keyof BackupData]: (r: unknown) => boolean } = {
   weights: (r) => {
     const o = r as WeightRecord
     return !!o && isStr(o.id) && isDate(o.date) && isNum(o.weightKg) && o.weightKg > 0
+  },
+  water: (r) => {
+    const o = r as WaterRecord
+    return !!o && isStr(o.id) && isDate(o.date) && isNum(o.ml) && o.ml > 0 && o.ml <= 5000
   },
 }
 
@@ -112,20 +119,22 @@ export function parseBackup(text: string): { data: BackupData; skipped: number; 
     skipped += arr.length - ok.length
     ;(data as unknown as Record<string, unknown[]>)[t] = ok
   }
+  data.settings = data.settings.map((st) => (st.key === 'features' ? { ...st, value: mergeFeatures(st.value) } : st))
   return { data, skipped, exportedAt: typeof f.exportedAt === 'string' ? f.exportedAt : undefined }
 }
 
 // ---------- Работа с базой ----------
 
 export async function exportAll(now = new Date()): Promise<BackupFile> {
-  const [settings, foods, dishes, entries, weights] = await Promise.all([
+  const [settings, foods, dishes, entries, weights, water] = await Promise.all([
     db.settings.toArray(),
     db.foods.toArray(),
     db.dishes.toArray(),
     db.entries.toArray(),
     db.weights.toArray(),
+    db.water.toArray(),
   ])
-  return buildBackup({ settings, foods, dishes, entries, weights }, now)
+  return buildBackup({ settings, foods, dishes, entries, weights, water }, now)
 }
 
 /**
@@ -134,9 +143,9 @@ export async function exportAll(now = new Date()): Promise<BackupFile> {
  * replace — сначала стереть всё текущее (кроме ключа ИИ, он не в базе).
  */
 export async function importAll(data: BackupData, mode: 'merge' | 'replace') {
-  await db.transaction('rw', [db.settings, db.foods, db.dishes, db.entries, db.weights], async () => {
+  await db.transaction('rw', [db.settings, db.foods, db.dishes, db.entries, db.weights, db.water], async () => {
     if (mode === 'replace') {
-      await Promise.all([db.foods.clear(), db.dishes.clear(), db.entries.clear(), db.weights.clear()])
+      await Promise.all([db.foods.clear(), db.dishes.clear(), db.entries.clear(), db.weights.clear(), db.water.clear()])
       await db.settings.bulkDelete(SETTINGS_IN_BACKUP)
     }
     await db.settings.bulkPut(data.settings)
@@ -144,6 +153,7 @@ export async function importAll(data: BackupData, mode: 'merge' | 'replace') {
     await db.dishes.bulkPut(data.dishes)
     await db.entries.bulkPut(data.entries)
     await db.weights.bulkPut(data.weights)
+    await db.water.bulkPut(data.water)
   })
 }
 

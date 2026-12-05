@@ -1,5 +1,5 @@
 // Все изменения данных — здесь. Экраны вызывают эти функции, а не работают с базой напрямую.
-import { db, newId, nextStamp, type Dish, type DishIngredient, type Entry, type Food, type MealType, type Profile } from './db'
+import { DEFAULT_FEATURES, db, newId, nextStamp, type Features, type WaterRecord, type Dish, type DishIngredient, type Entry, type Food, type MealType, type Profile } from './db'
 import type { Per100 } from '../lib/food'
 
 export const MEALS: { id: MealType; label: string }[] = [
@@ -166,4 +166,41 @@ export async function deleteWeight(id: string) {
     const profile = row?.value as Profile | undefined
     if (latest && profile) await db.settings.put({ key: 'profile', value: { ...profile, weightKg: latest.weightKg, updatedAt: Date.now() } })
   })
+}
+
+// ---------- Вода и дополнительные функции ----------
+
+
+export async function getFeatures(): Promise<Features> {
+  const row = await db.settings.get('features')
+  return mergeFeatures(row?.value)
+}
+
+/** Безопасно дополняет сохранённые настройки значениями по умолчанию (всё выключено). */
+export function mergeFeatures(v: unknown): Features {
+  const f = (v && typeof v === 'object' ? v : {}) as Partial<Features>
+  const goal = typeof f.waterGoalMl === 'number' && f.waterGoalMl >= 500 && f.waterGoalMl <= 6000 ? f.waterGoalMl : DEFAULT_FEATURES.waterGoalMl
+  return {
+    water: f.water === true,
+    waterGoalMl: goal,
+    reminders: { meals: f.reminders?.meals === true, water: f.reminders?.water === true },
+  }
+}
+
+export async function addWater(date: string, ml: number): Promise<string> {
+  const id = newId()
+  await db.water.add({ id, date, ml, createdAt: nextStamp() })
+  return id
+}
+
+/** Отменить последнюю запись воды за день (на случай случайного нажатия). */
+export async function undoLastWater(date: string): Promise<WaterRecord | undefined> {
+  const list = await db.water.where('date').equals(date).sortBy('createdAt')
+  const last = list[list.length - 1]
+  if (last) await db.water.delete(last.id)
+  return last
+}
+
+export function sumWater(list: { ml: number }[]): number {
+  return list.reduce((s, w) => s + w.ml, 0)
 }

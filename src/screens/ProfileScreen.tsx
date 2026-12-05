@@ -20,6 +20,7 @@ import { todayStr } from '../lib/date'
 import { NumberRow, Section, Segmented, Toggle } from '../components/ui'
 import AiSettings from '../components/AiSettings'
 import DataSection from '../components/DataSection'
+import FeaturesSection from '../components/FeaturesSection'
 
 export default function ProfileScreen() {
   const profile = useSetting('profile')
@@ -29,6 +30,7 @@ export default function ProfileScreen() {
     <>
       <header className="large-title">Профиль</header>
       <ProfileForm initial={profile} />
+      <FeaturesSection />
       <AiSettings />
       <DataSection />
       <p className="muted small center version">

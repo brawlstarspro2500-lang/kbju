@@ -378,3 +378,40 @@ button.row.entry:active, .item-main:active { opacity: 0.6; }
 .ai-row .photo-cta { margin: 0; padding: 12px 6px; white-space: nowrap; }
 .btn.secondary-strong { background: var(--card); color: var(--accent); border: 2px solid var(--accent); }
 .chips .chip { text-align: left; }
+.water-head { display: flex; justify-content: space-between; align-items: baseline; }
+.water-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.water .chip { background: var(--fill); }
+.day-total-more { display: block; margin: 10px auto 0; font-weight: 600; }
+.score-top { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.score-num {
+  width: 72px; height: 72px; border-radius: 36px; display: flex; align-items: center; justify-content: center;
+  font-size: 30px; font-weight: 800; background: var(--fill); color: var(--accent); flex: none;
+}
+.score-label { font-size: 20px; font-weight: 700; }
+.tips { padding-left: 20px; margin: 8px 0; line-height: 1.45; }
+
+/* ===== ИИ-помощник ===== */
+.assistant { padding-bottom: 76px; }
+.assistant-note { margin: 0 4px 8px; }
+.chat { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.bubble { max-width: 86%; padding: 10px 14px; border-radius: 18px; line-height: 1.4; font-size: 16px; }
+.bubble-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.user { align-self: flex-end; background: var(--accent); color: var(--accent-text); border-bottom-right-radius: 6px; }
+.bubble.assistant { align-self: flex-start; background: var(--card); border-bottom-left-radius: 6px; }
+.bubble.error { align-self: flex-start; background: var(--card); color: var(--danger); border-left: 4px solid var(--danger); }
+.bubble.typing { color: var(--muted); }
+.bubble-btn { margin-top: 8px; width: 100%; white-space: normal; }
+.chat-input {
+  position: fixed; left: 0; right: 0; z-index: 9;
+  bottom: calc(env(safe-area-inset-bottom) + 62px);
+  display: flex; gap: 8px; align-items: flex-end;
+  padding: 8px calc(env(safe-area-inset-right) + 12px) 8px calc(env(safe-area-inset-left) + 12px);
+  background: var(--tabbar); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--separator);
+}
+.chat-input textarea {
+  flex: 1; resize: none; border: 0; outline: none; border-radius: 20px; padding: 10px 14px;
+  background: var(--card); color: var(--text); font-size: 17px; max-height: 120px; min-height: 42px;
+}
+.btn.send { width: 42px; height: 42px; min-height: 42px; padding: 0; border-radius: 21px; font-size: 22px; flex: none; }
+.tab span { font-size: 10px; }

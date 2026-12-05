@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { AiResult, Confidence } from '../ai'
+import type { AiResult, Confidence, FoodSource } from '../ai'
 import type { Food, MealType } from '../db/db'
 import { MEALS, addEntries } from '../db/repo'
 import { macrosFor, sumEntries, validateGrams, type Per100 } from '../lib/food'
@@ -14,12 +14,14 @@ interface Row {
   grams: string
   per100: Per100
   confidence?: Confidence
+  source?: FoodSource
   /** true — распознано ИИ (значения примерные). */
   ai: boolean
   foodId?: string
 }
 
 const CONF_LABEL: Record<Confidence, string> = { high: 'уверенно', medium: 'примерно', low: 'не уверен' }
+const SOURCE_LABEL: Record<FoodSource, string> = { my: 'из ваших продуктов', off: 'Open Food Facts', ai: 'оценка ИИ' }
 
 /** Проверка результата ИИ: можно менять названия и граммы, удалять и добавлять продукты. */
 export default function ReviewSheet({
@@ -36,7 +38,7 @@ export default function ReviewSheet({
   onDone: () => void
 }) {
   const [rows, setRows] = useState<Row[]>(() =>
-    result.items.map((it, i) => ({ key: i, name: it.name, grams: String(it.grams), per100: it.per100, confidence: it.confidence, ai: true })),
+    result.items.map((it, i) => ({ key: i, name: it.name, grams: String(it.grams), per100: it.per100, confidence: it.confidence, source: it.source, ai: true })),
   )
   const [mealSel, setMealSel] = useState<MealType>(meal)
   const [picking, setPicking] = useState(false)
@@ -123,6 +125,7 @@ export default function ReviewSheet({
                 aria-label="Граммы"
               />
               <span className="muted">г</span>
+              {r.ai && r.source && <span className="badge">{SOURCE_LABEL[r.source]}</span>}
               {r.ai && r.confidence && <span className={'badge conf-' + r.confidence}>{CONF_LABEL[r.confidence]}</span>}
               {!r.ai && <span className="badge">из моих продуктов</span>}
             </div>

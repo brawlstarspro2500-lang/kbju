@@ -2,7 +2,7 @@ import type { Macros } from '../lib/nutrition'
 import { fmt } from '../lib/num'
 
 /** Общий КБЖУ: крупные цифры в одну строку. */
-export default function DayTotal({ total, title = 'Итого за день', approx }: { total: Macros; title?: string; approx?: boolean }) {
+export default function DayTotal({ total, title = 'Итого за день', approx, onOpen, score }: { total: Macros; title?: string; approx?: boolean; onOpen?: () => void; score?: number | null }) {
   const pre = approx ? '≈' : ''
   return (
     <div className="day-total" aria-label={title}>
@@ -40,6 +40,11 @@ export default function DayTotal({ total, title = 'Итого за день', ap
           <span>углев., г</span>
         </div>
       </div>
+      {onOpen && (
+        <button className="link small day-total-more" onClick={onOpen}>
+          {score ? `Оценка дня: ${score}/100 →` : 'Итоги и оценка дня от 1 до 100 →'}
+        </button>
+      )}
     </div>
   )
 }

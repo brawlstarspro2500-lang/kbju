@@ -1,6 +1,7 @@
 // Google Gemini API (бесплатный тариф). Запрос идёт прямо из браузера на сервер Google.
 // Ключ передаётся только в заголовке x-goog-api-key — не в адресе, не в логах.
 import { parseFoodJson } from './parse'
+import { parseScore, scorePrompt, SCORE_SCHEMA, SCORE_SYSTEM, type DayScoreInput } from './score'
 import { AiError, type AiCallOptions, type AiImage, type AiProvider } from './types'
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/'
@@ -120,7 +121,8 @@ export function parseJsonText(text: string): unknown {
   }
 }
 
-async function call(opts: AiCallOptions, body: unknown): Promise<unknown> {
+/** Один запрос к Gemini с понятными ошибками. Используется и помощником. */
+export async function call(opts: AiCallOptions, body: unknown): Promise<unknown> {
   const fetchFn = opts.fetchFn ?? fetch
   if (!opts.apiKey) throw new AiError('no_key', 'Сначала добавьте ключ Gemini: Профиль → Распознавание по фото.')
   if (typeof navigator !== 'undefined' && navigator.onLine === false)
@@ -199,6 +201,15 @@ export const gemini: AiProvider = {
       },
     })
     return parseFoodJson(parseJsonText(extractText(json)))
+  },
+
+  async scoreDay(input: DayScoreInput, opts: AiCallOptions) {
+    const json = await call(opts, {
+      systemInstruction: { parts: [{ text: SCORE_SYSTEM }] },
+      contents: [{ role: 'user', parts: [{ text: scorePrompt(input) }] }],
+      generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCORE_SCHEMA, temperature: 0.2, maxOutputTokens: 2048 },
+    })
+    return parseScore(parseJsonText(extractText(json)))
   },
 
   async check(opts: AiCallOptions) {

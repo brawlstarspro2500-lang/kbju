@@ -69,6 +69,37 @@ export interface Profile extends BodyParams {
 
 export type Theme = 'auto' | 'light' | 'dark'
 
+export interface WaterRecord {
+  id: string
+  date: string
+  ml: number
+  createdAt: number
+}
+
+/** Дополнительные функции. Всё выключено по умолчанию. */
+export interface Features {
+  water: boolean
+  /** Цель по воде, мл в день. */
+  waterGoalMl: number
+  reminders: {
+    /** Напоминать записать еду, если приём пищи пустой. */
+    meals: boolean
+    /** Напоминать выпить воды, если отстаёте от цели (только при включённой воде). */
+    water: boolean
+  }
+}
+
+export const DEFAULT_FEATURES: Features = { water: false, waterGoalMl: 2000, reminders: { meals: false, water: false } }
+
+export interface DayScore {
+  /** Хэш записей дня — если записи поменялись, оценку нужно обновить. */
+  hash: string
+  score: number
+  summary: string
+  tips: string[]
+  at: number
+}
+
 export interface SettingsMap {
   profile: Profile
   theme: Theme
@@ -77,6 +108,11 @@ export interface SettingsMap {
   aiModel: string
   /** До какого времени не напоминать о резервной копии. */
   backupSnoozeUntil: number
+  features: Features
+  /** Закрытые напоминания: id → дата (ГГГГ-ММ-ДД), до конца которой не показывать. */
+  remindersDismissed: Record<string, string>
+  /** Оценки дней от ИИ: дата → оценка. */
+  dayScores: Record<string, DayScore>
 }
 
 export interface SettingRow {
@@ -90,6 +126,7 @@ export class KbjuDB extends Dexie {
   dishes!: Table<Dish, string>
   entries!: Table<Entry, string>
   weights!: Table<WeightRecord, string>
+  water!: Table<WaterRecord, string>
 
   constructor(name = 'kbju') {
     super(name)
@@ -99,6 +136,10 @@ export class KbjuDB extends Dexie {
       dishes: 'id, name, favorite, lastUsedAt',
       entries: 'id, date, [date+meal], foodId, dishId',
       weights: 'id, date',
+    })
+    // Версия 2: учёт воды. Только добавляем — старые таблицы и данные не трогаем.
+    this.version(2).stores({
+      water: 'id, date',
     })
   }
 }

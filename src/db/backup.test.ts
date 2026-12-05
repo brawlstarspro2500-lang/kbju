@@ -45,7 +45,7 @@ describe('резервная копия', () => {
     await importAll(data, 'replace')
     const after = await exportAll(new Date('2026-12-05T10:00:00Z'))
     expect(after).toEqual(before)
-    expect(after.counts).toEqual({ settings: 2, foods: 1, dishes: 1, entries: 2, weights: 1 })
+    expect(after.counts).toEqual({ settings: 2, foods: 1, dishes: 1, entries: 2, weights: 1, water: 0 })
   })
 
   it('ключ ИИ в копию не попадает', async () => {
@@ -80,7 +80,7 @@ describe('резервная копия', () => {
   })
 
   it('битые записи пропускаются и считаются', () => {
-    const f = buildBackup({ settings: [], foods: [], dishes: [], entries: [], weights: [] })
+    const f = buildBackup({ settings: [], foods: [], dishes: [], entries: [], weights: [], water: [] })
     const bad = {
       ...f,
       data: {
