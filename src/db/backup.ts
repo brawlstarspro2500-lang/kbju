@@ -1,5 +1,6 @@
 // Резервная копия: все данные дневника в один JSON-файл.
 // API-ключ ИИ хранится отдельно (localStorage) и в копию НЕ попадает.
+import { validateBody, type BodyParams } from '../lib/nutrition'
 import { db, type Dish, type Entry, type Food, type SettingRow, type WeightRecord } from './db'
 
 export const BACKUP_APP = 'kbju'
@@ -40,7 +41,16 @@ const MEALS = ['breakfast', 'lunch', 'dinner', 'snack']
 const validators: { [K in keyof BackupData]: (r: unknown) => boolean } = {
   settings: (r) => {
     const o = r as SettingRow
-    return !!o && SETTINGS_IN_BACKUP.includes(o.key) && o.value !== undefined
+    if (!o || !SETTINGS_IN_BACKUP.includes(o.key)) return false
+    if (o.key === 'theme') return ['auto', 'light', 'dark'].includes(o.value as string)
+    if (o.key === 'aiModel') return isStr(o.value) && (o.value as string).length < 100
+    // profile: параметры тела в разумных пределах, ручная норма — числа ≥ 0 или null
+    const p = o.value as Partial<BodyParams> & { manual?: unknown }
+    if (!p || typeof p !== 'object' || ![p.age, p.heightCm, p.weightKg].every(isNum) || validateBody(p) !== null) return false
+    if (!['male', 'female'].includes(p.sex as string)) return false
+    if (!['minimal', 'light', 'moderate', 'high', 'extreme'].includes(p.activity as string)) return false
+    if (!['lose', 'maintain', 'gain'].includes(p.goal as string)) return false
+    return p.manual === null || p.manual === undefined || isPer100(p.manual)
   },
   foods: (r) => {
     const o = r as Food

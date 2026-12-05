@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { AiResult, Confidence } from '../ai'
 import type { Food, MealType } from '../db/db'
-import { MEALS, addEntry } from '../db/repo'
+import { MEALS, addEntries } from '../db/repo'
 import { macrosFor, sumEntries, validateGrams, type Per100 } from '../lib/food'
 import { fmt, parseNum } from '../lib/num'
 import Sheet from '../components/Sheet'
@@ -59,18 +59,23 @@ export default function ReviewSheet({
       if (err) return setError(`${r.name}: ${err.toLowerCase()}`)
     }
     setSaving(true)
-    for (const r of rows) {
-      await addEntry({
-        date,
-        meal: mealSel,
-        name: r.name.trim(),
-        grams: parseNum(r.grams)!,
-        per100: r.per100,
-        approx: r.ai,
-        ...(r.foodId ? { foodId: r.foodId } : {}),
-      })
+    try {
+      await addEntries(
+        rows.map((r) => ({
+          date,
+          meal: mealSel,
+          name: r.name.trim(),
+          grams: parseNum(r.grams)!,
+          per100: r.per100,
+          approx: r.ai,
+          ...(r.foodId ? { foodId: r.foodId } : {}),
+        })),
+      )
+      onDone()
+    } catch {
+      setError('Не удалось сохранить. Ничего не записано — попробуйте ещё раз.')
+      setSaving(false)
     }
-    onDone()
   }
 
   return (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fetchOff, parseOffResponse } from './off'
-import { cleanBarcode, isValidBarcode } from './barcode'
+import { cleanBarcode, isValidBarcode, normalizeScanned, upcEtoA } from './barcode'
 
 describe('штрихкоды', () => {
   it('правильные', () => {
@@ -85,4 +85,16 @@ describe('запрос', () => {
     const r = await fetchOff('1', slow, 20)
     expect(r.status === 'error' && r.message).toMatch(/не ответил/)
   })
+})
+
+describe('UPC-E и нормализация', () => {
+  it('развёртка UPC-E', () => {
+    expect(upcEtoA('01234565')).toBe('012345000065')
+    expect(upcEtoA('04252614')).toBe('042100005264')
+  })
+  it('UPC-E со сканера принимается и становится EAN-13', () => {
+    expect(normalizeScanned('01234565', 'UPC_E')).toBe('0012345000065')
+  })
+  it('UPC-A → EAN-13', () => expect(normalizeScanned('036000291452', 'UPC_A')).toBe('0036000291452'))
+  it('ошибка распознавания отбрасывается', () => expect(normalizeScanned('3017620422004', 'EAN_13')).toBeNull())
 })

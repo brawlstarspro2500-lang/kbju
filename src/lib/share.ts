@@ -1,37 +1,55 @@
 import { setSetting } from '../db/db'
 import { backupFileName, exportAll } from '../db/backup'
 
-/**
- * Сохранить резервную копию. На iPhone открывается меню «Поделиться» —
- * выберите «Сохранить в Файлы» (iCloud Drive или «На iPhone») или отправьте себе.
- * Возвращает false, если пользователь отменил.
- */
-export async function saveBackup(): Promise<boolean> {
-  const now = new Date()
-  const backup = await exportAll(now)
-  const name = backupFileName(now)
-  const blob = new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' })
-  const file = new File([blob], name, { type: 'application/json' })
-
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: 'Резервная копия КБЖУ' })
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') return false
-      download(blob, name)
-    }
-  } else {
-    download(blob, name)
-  }
-  await setSetting('lastBackupAt', now.getTime())
-  return true
+export interface PreparedBackup {
+  file: File
+  at: number
 }
 
-function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob)
+/** Собрать файл копии (чтение базы — асинхронно, поэтому делаем заранее). */
+export async function prepareBackup(): Promise<PreparedBackup> {
+  const now = new Date()
+  const backup = await exportAll(now)
+  const file = new File([JSON.stringify(backup, null, 1)], backupFileName(now), { type: 'application/json' })
+  return { file, at: now.getTime() }
+}
+
+export type ShareResult = 'shared' | 'downloaded' | 'cancelled' | 'needs_tap'
+
+/**
+ * Отдать готовый файл. На iPhone открывается меню «Поделиться» → «Сохранить в Файлы».
+ * Safari разрешает открыть это меню только сразу после нажатия: если между нажатием и вызовом
+ * было ожидание, он откажет (NotAllowedError) — тогда возвращаем needs_tap, и интерфейс
+ * просит нажать ещё раз (файл уже готов, второй вызов идёт сразу).
+ * Дата последней копии записывается только если файл действительно отдан.
+ */
+export async function deliverBackup(p: PreparedBackup, allowDownloadFallback = false): Promise<ShareResult> {
+  if (navigator.canShare?.({ files: [p.file] })) {
+    try {
+      await navigator.share({ files: [p.file], title: 'Резервная копия КБЖУ' })
+    } catch (e) {
+      const name = (e as Error).name
+      if (name === 'AbortError') return 'cancelled'
+      if (name !== 'NotAllowedError' && !allowDownloadFallback) throw e
+      if (!allowDownloadFallback) return 'needs_tap'
+      // Повторное нажатие тоже не открыло меню — просто скачиваем файл.
+      download(p.file)
+      await setSetting('lastBackupAt', p.at)
+      return 'downloaded'
+    }
+    await setSetting('lastBackupAt', p.at)
+    return 'shared'
+  }
+  download(p.file)
+  await setSetting('lastBackupAt', p.at)
+  return 'downloaded'
+}
+
+function download(file: File) {
+  const url = URL.createObjectURL(file)
   const a = document.createElement('a')
   a.href = url
-  a.download = name
+  a.download = file.name
   document.body.appendChild(a)
   a.click()
   a.remove()

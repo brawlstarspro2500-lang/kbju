@@ -54,14 +54,18 @@ export default function FoodFormSheet({
     const err = validatePer100(per100)
     if (err) return setError(err)
     const data = { name, brand, ...(per100 as Per100) }
-    if (food) {
-      await updateFood(food.id, data)
-      onSaved?.(food.id)
-    } else {
-      const id = await createFood({ ...data, barcode, source: prefill?.source ?? 'user' })
-      onSaved?.(id)
+    try {
+      if (food) {
+        await updateFood(food.id, data)
+        onSaved?.(food.id)
+      } else {
+        const id = await createFood({ ...data, barcode, source: prefill?.source ?? 'user' })
+        onSaved?.(id)
+      }
+      onClose()
+    } catch {
+      setError('Не удалось сохранить продукт. Попробуйте ещё раз.')
     }
-    onClose()
   }
 
   async function remove() {

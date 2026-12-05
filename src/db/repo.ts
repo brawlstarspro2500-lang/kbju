@@ -38,6 +38,13 @@ export async function addEntry(e: NewEntry): Promise<string> {
   return id
 }
 
+/** Несколько записей сразу: либо все сохранятся, либо ни одной. */
+export async function addEntries(list: NewEntry[]) {
+  await db.transaction('rw', db.entries, db.foods, db.dishes, async () => {
+    for (const e of list) await addEntry(e)
+  })
+}
+
 export async function updateEntry(id: string, changes: Partial<Pick<Entry, 'grams' | 'meal' | 'date' | 'name'>>) {
   await db.entries.update(id, changes)
 }
@@ -54,6 +61,8 @@ export async function entriesForDate(date: string): Promise<Entry[]> {
 /** Скопировать приём пищи с одного дня на другой («как вчера»). Возвращает число добавленных записей. */
 export async function copyMeal(fromDate: string, toDate: string, meal: MealType): Promise<number> {
   return db.transaction('rw', db.entries, async () => {
+    // Защита от двойного нажатия: если в этом приёме пищи уже что-то есть — не копируем.
+    if ((await db.entries.where('[date+meal]').equals([toDate, meal]).count()) > 0) return 0
     const src = await db.entries.where('[date+meal]').equals([fromDate, meal]).toArray()
     src.sort((a, b) => a.createdAt - b.createdAt)
     const copies: Entry[] = src.map((e) => ({ ...e, id: newId(), date: toDate, createdAt: nextStamp() }))
@@ -137,6 +146,15 @@ export async function setWeight(date: string, weightKg: number) {
   })
 }
 
+/** Удалить запись веса. Если удалена самая свежая — в профиль ставится вес из новой самой свежей записи. */
 export async function deleteWeight(id: string) {
-  await db.weights.delete(id)
+  await db.transaction('rw', db.weights, db.settings, async () => {
+    const latestBefore = await db.weights.orderBy('date').last()
+    await db.weights.delete(id)
+    if (latestBefore?.id !== id) return
+    const latest = await db.weights.orderBy('date').last()
+    const row = await db.settings.get('profile')
+    const profile = row?.value as Profile | undefined
+    if (latest && profile) await db.settings.put({ key: 'profile', value: { ...profile, weightKg: latest.weightKg, updatedAt: Date.now() } })
+  })
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Entry, type MealType } from '../db/db'
 import { useSetting } from '../db/hooks'
@@ -15,6 +15,27 @@ import PortionSheet from './PortionSheet'
 export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => void }) {
   const profile = useSetting('profile')
   const [date, setDate] = useState(todayStr())
+  const [copying, setCopying] = useState(false)
+  // Приложение на iPhone может «висеть» в памяти несколько дней. Если был открыт «сегодня»,
+  // а наступил новый день — при возвращении в приложение переключаемся на новый «сегодня».
+  const shownToday = useRef(todayStr())
+  useEffect(() => {
+    const onWake = () => {
+      const now = todayStr()
+      if (now !== shownToday.current) {
+        setDate((d) => (d === shownToday.current ? now : d))
+        shownToday.current = now
+      }
+    }
+    document.addEventListener('visibilitychange', onWake)
+    window.addEventListener('focus', onWake)
+    const timer = setInterval(onWake, 60_000)
+    return () => {
+      document.removeEventListener('visibilitychange', onWake)
+      window.removeEventListener('focus', onWake)
+      clearInterval(timer)
+    }
+  }, [])
   const prevDate = addDays(date, -1)
   const entries = useLiveQuery(() => db.entries.where('date').equals(date).sortBy('createdAt'), [date])
   const prevMeals = useLiveQuery(async () => {
@@ -97,7 +118,16 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
                 {canRepeat && (
                   <button
                     className="link"
-                    onClick={() => copyMeal(prevDate, date, meal.id)}
+                    disabled={copying}
+                    onClick={async () => {
+                      if (copying) return
+                      setCopying(true)
+                      try {
+                        await copyMeal(prevDate, date, meal.id)
+                      } finally {
+                        setCopying(false)
+                      }
+                    }}
                     title="Скопировать этот приём пищи с предыдущего дня"
                   >
                     ↻ Как {date === today ? 'вчера' : 'в прошлый день'}

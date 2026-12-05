@@ -44,8 +44,12 @@ export default function PortionSheet({
   async function save() {
     const err = validateGrams(g)
     if (err) return setError(err)
-    await onSave(g!, mealSel)
-    onClose()
+    try {
+      await onSave(g!, mealSel)
+      onClose()
+    } catch {
+      setError('Не удалось сохранить. Попробуйте ещё раз.')
+    }
   }
 
   return (

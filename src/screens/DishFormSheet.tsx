@@ -30,9 +30,13 @@ export default function DishFormSheet({ dish, onClose }: { dish?: Dish; onClose:
     if (cooked.trim() && (cookedNum === null || cookedNum <= 0 || cookedNum > 50000))
       return setError('Вес готового блюда — число больше нуля (или оставьте поле пустым)')
     const data = { name, ingredients: ings, cookedWeight: cookedNum ?? undefined }
-    if (dish) await updateDish(dish.id, data)
-    else await createDish(data)
-    onClose()
+    try {
+      if (dish) await updateDish(dish.id, data)
+      else await createDish(data)
+      onClose()
+    } catch {
+      setError('Не удалось сохранить блюдо. Попробуйте ещё раз.')
+    }
   }
 
   async function remove() {

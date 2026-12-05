@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, setSetting } from '../db/db'
 import { useSetting } from '../db/hooks'
-import { backupDue, saveBackup } from '../lib/share'
+import { backupDue } from '../lib/share'
+import BackupButton from './BackupButton'
 
 /** Плашка на главном экране: «давно не было резервной копии». */
 export default function BackupReminder() {
@@ -20,9 +21,7 @@ export default function BackupReminder() {
         <button className="link" onClick={() => setSetting('backupSnoozeUntil', Date.now() + 3 * 24 * 3600 * 1000)}>
           Позже
         </button>
-        <button className="btn small" onClick={() => void saveBackup()}>
-          Сохранить
-        </button>
+        <BackupButton label="Сохранить" className="btn small" />
       </div>
     </div>
   )

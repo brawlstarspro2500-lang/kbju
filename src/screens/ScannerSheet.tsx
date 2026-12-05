@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Sheet from '../components/Sheet'
 import { Section } from '../components/ui'
-import { cleanBarcode, isValidBarcode } from '../lib/barcode'
+import { cleanBarcode, isValidBarcode, normalizeScanned } from '../lib/barcode'
 
 /** Сканер штрихкода камерой + ручной ввод цифр. */
 export default function ScannerSheet({ onClose, onCode }: { onClose: () => void; onCode: (code: string) => void }) {
@@ -11,6 +11,9 @@ export default function ScannerSheet({ onClose, onCode }: { onClose: () => void;
   const [manual, setManual] = useState('')
   const [manualError, setManualError] = useState<string | null>(null)
   const doneRef = useRef(false)
+  // Последняя версия обработчика — без перезапуска камеры, если родитель перерисовался.
+  const onCodeRef = useRef(onCode)
+  onCodeRef.current = onCode
 
   useEffect(() => {
     let controls: { stop: () => void } | null = null
@@ -31,12 +34,11 @@ export default function ScannerSheet({ onClose, onCode }: { onClose: () => void;
           videoRef.current!,
           (result, _err, ctl) => {
             if (!result || doneRef.current) return
-            let code = cleanBarcode(result.getText())
-            if (code.length === 12) code = '0' + code // UPC-A → EAN-13, как хранится в базах
-            if (!isValidBarcode(code)) return // неудачное распознавание — ждём следующий кадр
+            const code = normalizeScanned(result.getText(), BarcodeFormat[result.getBarcodeFormat()])
+            if (!code) return // неудачное распознавание — ждём следующий кадр
             doneRef.current = true
             ctl.stop()
-            onCode(code)
+            onCodeRef.current(code)
           },
         )
         if (cancelled) c.stop()
@@ -60,13 +62,13 @@ export default function ScannerSheet({ onClose, onCode }: { onClose: () => void;
       cancelled = true
       controls?.stop()
     }
-  }, [onCode])
+  }, [])
 
   function submitManual() {
     const code = cleanBarcode(manual)
     if (!isValidBarcode(code)) return setManualError('Проверьте цифры: штрихкод из 8 или 13 цифр, последняя — контрольная.')
     doneRef.current = true
-    onCode(code)
+    onCodeRef.current(code)
   }
 
   return (

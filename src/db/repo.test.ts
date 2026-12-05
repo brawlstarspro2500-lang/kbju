@@ -65,3 +65,24 @@ describe('вес', () => {
     expect(((await db.settings.get('profile'))?.value as { weightKg: number }).weightKg).toBe(79.2)
   })
 })
+
+describe('исправления', () => {
+  it('«как вчера» дважды подряд не дублирует', async () => {
+    await addEntry({ date: '2026-12-04', meal: 'breakfast', name: 'Овсянка', grams: 60, per100 })
+    const [a, b] = await Promise.all([copyMeal('2026-12-04', '2026-12-05', 'breakfast'), copyMeal('2026-12-04', '2026-12-05', 'breakfast')])
+    expect(a + b).toBe(1)
+    expect(await entriesForDate('2026-12-05')).toHaveLength(1)
+  })
+  it('удаление последнего веса возвращает в профиль предыдущий', async () => {
+    const { setWeight, deleteWeight } = await import('./repo')
+    await db.settings.put({
+      key: 'profile',
+      value: { sex: 'male', age: 30, heightCm: 180, weightKg: 80, activity: 'moderate', goal: 'lose', manual: null, updatedAt: 0 },
+    })
+    await setWeight('2026-12-01', 80)
+    await setWeight('2026-12-02', 7.95) // опечатка
+    const wrong = await db.weights.where('date').equals('2026-12-02').first()
+    await deleteWeight(wrong!.id)
+    expect(((await db.settings.get('profile'))?.value as { weightKg: number }).weightKg).toBe(80)
+  })
+})

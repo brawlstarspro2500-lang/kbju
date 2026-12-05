@@ -111,3 +111,23 @@ describe('резервная копия', () => {
     expect(backupFileName(new Date(2026, 11, 5))).toBe('kbju-backup-2026-12-05.json')
   })
 })
+
+describe('проверка профиля в копии', () => {
+  const wrap = (settings: unknown[]) => JSON.stringify({ app: 'kbju', format: 1, data: { settings } })
+  it('повреждённый профиль и тема пропускаются', () => {
+    const r = parseBackup(
+      wrap([
+        { key: 'profile', value: {} },
+        { key: 'profile', value: { ...profile, age: 'тридцать' } },
+        { key: 'profile', value: { ...profile, manual: { kcal: 'много' } } },
+        { key: 'theme', value: 'purple' },
+      ]),
+    )
+    expect(r.data.settings).toEqual([])
+    expect(r.skipped).toBe(4)
+  })
+  it('нормальный профиль с ручной нормой проходит', () => {
+    const p = { ...profile, manual: { kcal: 2000, protein: 120, fat: 70, carbs: 220 } }
+    expect(parseBackup(wrap([{ key: 'profile', value: p }, { key: 'theme', value: 'dark' }])).data.settings).toHaveLength(2)
+  })
+})

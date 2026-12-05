@@ -1,5 +1,9 @@
 import { useEffect, type ReactNode } from 'react'
 
+// Сколько окон открыто сейчас. Прокрутку страницы под окнами блокируем,
+// пока открыто хотя бы одно, и возвращаем, когда закрылось последнее.
+let openSheets = 0
+
 /** Полноэкранное окно в стиле iOS: «Отмена» слева, заголовок, действие справа. */
 export default function Sheet({
   title,
@@ -15,10 +19,11 @@ export default function Sheet({
   children: ReactNode
 }) {
   useEffect(() => {
-    const prev = document.body.style.overflow
+    openSheets++
     document.body.style.overflow = 'hidden'
     return () => {
-      document.body.style.overflow = prev
+      openSheets = Math.max(0, openSheets - 1)
+      if (openSheets === 0) document.body.style.overflow = ''
     }
   }, [])
 

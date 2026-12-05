@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { BackupError, importAll, parseBackup, type BackupData } from '../db/backup'
 import { useSetting } from '../db/hooks'
-import { saveBackup } from '../lib/share'
 import Sheet from './Sheet'
+import BackupButton from './BackupButton'
 import { Section } from './ui'
 
 function fmtDate(ts: number) {
@@ -19,16 +19,6 @@ export default function DataSection() {
   useEffect(() => {
     navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null))
   }, [])
-
-  async function doExport() {
-    setMsg(null)
-    try {
-      const ok = await saveBackup()
-      if (ok) setMsg({ ok: true, text: 'Копия создана. Сохраните файл в «Файлы» или iCloud Drive.' })
-    } catch {
-      setMsg({ ok: false, text: 'Не удалось создать копию. Попробуйте ещё раз.' })
-    }
-  }
 
   async function onFile(f: File | undefined) {
     if (fileRef.current) fileRef.current.value = ''
@@ -76,9 +66,7 @@ export default function DataSection() {
           </div>
         )}
         <div className="row">
-          <button className="link strong" onClick={doExport}>
-            Сохранить копию (экспорт)
-          </button>
+          <BackupButton onResult={setMsg} />
         </div>
         <div className="row">
           <button className="link" onClick={() => fileRef.current?.click()}>
