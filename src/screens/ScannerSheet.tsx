@@ -1,0 +1,105 @@
+import { useEffect, useRef, useState } from 'react'
+import Sheet from '../components/Sheet'
+import { Section } from '../components/ui'
+import { cleanBarcode, isValidBarcode } from '../lib/barcode'
+
+/** Сканер штрихкода камерой + ручной ввод цифр. */
+export default function ScannerSheet({ onClose, onCode }: { onClose: () => void; onCode: (code: string) => void }) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [camError, setCamError] = useState<string | null>(null)
+  const [starting, setStarting] = useState(true)
+  const [manual, setManual] = useState('')
+  const [manualError, setManualError] = useState<string | null>(null)
+  const doneRef = useRef(false)
+
+  useEffect(() => {
+    let controls: { stop: () => void } | null = null
+    let cancelled = false
+    ;(async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NoMediaDevices' })
+        // Библиотека грузится только при открытии сканера — основное приложение остаётся лёгким.
+        const [{ BrowserMultiFormatOneDReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([
+          import('@zxing/browser'),
+          import('@zxing/library'),
+        ])
+        const hints = new Map()
+        hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E])
+        const reader = new BrowserMultiFormatOneDReader(hints, { delayBetweenScanAttempts: 150 })
+        const c = await reader.decodeFromConstraints(
+          { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+          videoRef.current!,
+          (result, _err, ctl) => {
+            if (!result || doneRef.current) return
+            let code = cleanBarcode(result.getText())
+            if (code.length === 12) code = '0' + code // UPC-A → EAN-13, как хранится в базах
+            if (!isValidBarcode(code)) return // неудачное распознавание — ждём следующий кадр
+            doneRef.current = true
+            ctl.stop()
+            onCode(code)
+          },
+        )
+        if (cancelled) c.stop()
+        else controls = c
+      } catch (e) {
+        const name = (e as Error).name
+        setCamError(
+          name === 'NotAllowedError' || name === 'SecurityError'
+            ? 'Нет доступа к камере. Разрешите его: Настройки iPhone → Конфиденциальность → Камера (или Настройки → Safari → Камера → «Разрешить»), затем откройте сканер снова.'
+            : name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'NoMediaDevices'
+              ? 'Камера не найдена. Введите цифры штрихкода вручную.'
+              : name === 'NotReadableError'
+                ? 'Камера занята другим приложением. Закройте его и попробуйте снова.'
+                : 'Не удалось включить камеру. Введите цифры штрихкода вручную.',
+        )
+      } finally {
+        if (!cancelled) setStarting(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+      controls?.stop()
+    }
+  }, [onCode])
+
+  function submitManual() {
+    const code = cleanBarcode(manual)
+    if (!isValidBarcode(code)) return setManualError('Проверьте цифры: штрихкод из 8 или 13 цифр, последняя — контрольная.')
+    doneRef.current = true
+    onCode(code)
+  }
+
+  return (
+    <Sheet title="Штрихкод" onClose={onClose}>
+      {!camError ? (
+        <div className="scanner">
+          <video ref={videoRef} playsInline muted autoPlay className="scanner-video" />
+          <div className="scanner-frame" aria-hidden />
+          <p className="scanner-hint">{starting ? 'Включаем камеру…' : 'Наведите камеру на штрихкод'}</p>
+        </div>
+      ) : (
+        <div className="card notice">{camError}</div>
+      )}
+      <Section title="Или введите цифры" footer="Цифры напечатаны под полосками штрихкода.">
+        <label className="row">
+          <input
+            className="row-input text"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="4600000000000"
+            value={manual}
+            onChange={(e) => {
+              setManual(e.target.value)
+              setManualError(null)
+            }}
+          />
+          <button className="link strong" onClick={submitManual}>
+            Найти
+          </button>
+        </label>
+      </Section>
+      {manualError && <p className="error-text">{manualError}</p>}
+    </Sheet>
+  )
+}

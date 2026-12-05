@@ -308,3 +308,24 @@ button.row.entry:active, .item-main:active { opacity: 0.6; }
 .chart .dot-mark { fill: var(--link); stroke: var(--card); stroke-width: 2; }
 .chart-legend { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-top: 6px; }
 .legend-dash { width: 18px; border-top: 2px dashed var(--text); opacity: 0.6; }
+
+/* ===== Этап 4: сканер штрихкода ===== */
+.btn-row { display: flex; gap: 8px; margin: 8px 0 12px; }
+.btn-row .btn { flex: 1; margin: 0; padding: 12px 8px; }
+.scanner {
+  position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 55vh; margin: 8px 0;
+  background: #000; border-radius: 16px; overflow: hidden;
+}
+.scanner-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scanner-frame {
+  position: absolute; left: 10%; right: 10%; top: 35%; bottom: 35%;
+  border: 3px solid rgba(255, 255, 255, 0.9); border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+}
+.scanner-hint {
+  position: absolute; left: 0; right: 0; bottom: 12px; margin: 0; text-align: center;
+  color: #fff; font-size: 15px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.notice { font-size: 15px; line-height: 1.4; }
+.notice.warn { border-left: 4px solid var(--fat); }
+.link.strong { font-weight: 600; }

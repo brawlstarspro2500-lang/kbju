@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Food } from '../db/db'
-import { createFood, deleteFood, updateFood } from '../db/repo'
+import { createFood, deleteFood, updateFood, type FoodInput } from '../db/repo'
 import { kcalFromMacros, validatePer100, type Per100 } from '../lib/food'
 import { fmt, parseNum } from '../lib/num'
 import Sheet from '../components/Sheet'
@@ -9,24 +9,35 @@ import { NumberRow, Section } from '../components/ui'
 
 const str = (n: number | undefined) => (n === undefined ? '' : String(n).replace('.', ','))
 
+/** Заранее заполненные поля (например, из Open Food Facts или по штрихкоду). */
+export type FoodPrefill = Partial<FoodInput>
+
 /** Создание или изменение своего продукта (значения на 100 г). */
 export default function FoodFormSheet({
   food,
   initialName = '',
+  prefill,
+  notice,
+  noticeKind = 'info',
   onClose,
   onSaved,
 }: {
   food?: Food
   initialName?: string
+  prefill?: FoodPrefill
+  notice?: string
+  noticeKind?: 'info' | 'warn'
   onClose: () => void
   onSaved?: (id: string) => void
 }) {
-  const [name, setName] = useState(food?.name ?? initialName)
-  const [brand, setBrand] = useState(food?.brand ?? '')
-  const [kcal, setKcal] = useState(str(food?.kcal))
-  const [protein, setProtein] = useState(str(food?.protein))
-  const [fat, setFat] = useState(str(food?.fat))
-  const [carbs, setCarbs] = useState(str(food?.carbs))
+  const init = food ?? prefill
+  const barcode = food?.barcode ?? prefill?.barcode
+  const [name, setName] = useState(init?.name ?? initialName)
+  const [brand, setBrand] = useState(init?.brand ?? '')
+  const [kcal, setKcal] = useState(str(init?.kcal))
+  const [protein, setProtein] = useState(str(init?.protein))
+  const [fat, setFat] = useState(str(init?.fat))
+  const [carbs, setCarbs] = useState(str(init?.carbs))
   const [error, setError] = useState<string | null>(null)
 
   const per100 = {
@@ -47,7 +58,7 @@ export default function FoodFormSheet({
       await updateFood(food.id, data)
       onSaved?.(food.id)
     } else {
-      const id = await createFood({ ...data, source: 'user' })
+      const id = await createFood({ ...data, barcode, source: prefill?.source ?? 'user' })
       onSaved?.(id)
     }
     onClose()
@@ -62,9 +73,16 @@ export default function FoodFormSheet({
 
   return (
     <Sheet title={food ? 'Продукт' : 'Новый продукт'} onClose={onClose} action={{ label: 'Готово', onClick: save }}>
+      {notice && <div className={'card notice' + (noticeKind === 'warn' ? ' warn' : '')}>{notice}</div>}
       <Section>
-        <TextRow label="Название" value={name} onChange={setName} placeholder="Например, гречка" autoFocus={!food && !initialName} />
+        <TextRow label="Название" value={name} onChange={setName} placeholder="Например, гречка" autoFocus={!food && !initialName && !prefill?.name} />
         <TextRow label="Бренд" value={brand} onChange={setBrand} placeholder="необязательно" />
+        {barcode && (
+          <div className="row">
+            <span className="row-label short">Штрихкод</span>
+            <span className="row-value">{barcode}</span>
+          </div>
+        )}
       </Section>
       <Section
         title="На 100 г"

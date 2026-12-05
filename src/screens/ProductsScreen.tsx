@@ -9,6 +9,7 @@ import FoodList from '../components/FoodList'
 import { Segmented } from '../components/ui'
 import FoodFormSheet from './FoodFormSheet'
 import DishFormSheet from './DishFormSheet'
+import BarcodeFlow from './BarcodeFlow'
 
 type Filter = 'foods' | 'dishes' | 'favorite'
 
@@ -20,6 +21,7 @@ export default function ProductsScreen() {
   const [editFood, setEditFood] = useState<Food | null>(null)
   const [editDish, setEditDish] = useState<Dish | null>(null)
   const [creating, setCreating] = useState<'food' | 'dish' | null>(null)
+  const [scanning, setScanning] = useState(false)
 
   const list = useMemo<AnyItem[]>(() => {
     if (!foods || !dishes) return []
@@ -56,6 +58,11 @@ export default function ProductsScreen() {
           ]}
         />
       </div>
+      {filter === 'foods' && (
+        <button className="btn wide secondary" onClick={() => setScanning(true)}>
+          ▥ Добавить по штрихкоду
+        </button>
+      )}
       {filter === 'dishes' && (
         <button className="btn wide secondary" onClick={() => setCreating('dish')}>
           + Новое блюдо из ингредиентов
@@ -77,6 +84,7 @@ export default function ProductsScreen() {
           onStar={star}
         />
       )}
+      {scanning && <BarcodeFlow onClose={() => setScanning(false)} onFood={() => setFilter('foods')} />}
       {editFood && <FoodFormSheet food={editFood} onClose={() => setEditFood(null)} />}
       {editDish && <DishFormSheet dish={editDish} onClose={() => setEditDish(null)} />}
       {creating === 'food' && <FoodFormSheet initialName={query.trim()} onClose={() => setCreating(null)} />}
