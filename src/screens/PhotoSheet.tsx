@@ -112,10 +112,19 @@ export default function PhotoSheet({
 
       {busy ? (
         <div className="card">
-          <div className="scan-status">
-            <span className="pulse-dot" /> {ai.info.title} {tr("анализирует фото…")}
+          <div className="scan-status" role="status">
+            <span className="pulse-dot" /> {tr("Анализируем еду…")}
           </div>
-          <Shimmer lines={3} />
+          <div className="muted small scan-provider">{ai.info.title}</div>
+          <div className="nutri-grid skeleton-grid" aria-hidden>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="nutri-card skeleton" style={{ animationDelay: `${i * 55}ms` }}>
+                <div className="shimmer" style={{ width: '40%', height: 12 }} />
+                <div className="shimmer" style={{ width: '70%', height: 22, marginTop: 10 }} />
+              </div>
+            ))}
+          </div>
+          <Shimmer lines={2} />
         </div>
       ) : (
         <>
@@ -153,7 +162,7 @@ export default function PhotoSheet({
           </button>
         ) : (
           <button className="btn wide scan-cta" onClick={() => recognize()} disabled={!photo || !ai.ready}>
-            {ai.id === 'demo' ? tr("Распознать (демо)") : tr("Распознать")}
+            {error ? tr("Повторить") : ai.id === 'demo' ? tr("Распознать (демо)") : tr("Распознать")}
           </button>
         )}
         <p className="muted center small">{tr("Результат — приблизительная оценка ИИ, не точное измерение. Вы проверите его перед записью.")}</p>
@@ -176,6 +185,7 @@ export default function PhotoSheet({
           meal={meal}
           result={result}
           thumb={photo?.thumb}
+          photoUrl={photo?.previewUrl}
           onClose={() => setResult(null)}
           onDone={onDone}
           onRefine={async (answer) => {

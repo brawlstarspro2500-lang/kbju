@@ -33,6 +33,9 @@ export function parseFoodJson(data: unknown): AiResult {
     const grams = num(r.grams)
     const per100 = { kcal: num(r.kcal100), protein: num(r.protein100), fat: num(r.fat100), carbs: num(r.carbs100) }
     const fiber = num(r.fiber100)
+    const satFat = num(r.satFat100)
+    const sugar = num(r.sugar100)
+    const sodium = num(r.sodium100)
     if (!name || validateGrams(grams) !== null || validatePer100({
       kcal: per100.kcal ?? undefined,
       protein: per100.protein ?? undefined,
@@ -58,6 +61,10 @@ export function parseFoodJson(data: unknown): AiResult {
         fat: round1(per100.fat!),
         carbs: round1(per100.carbs!),
         ...(fiber !== null && fiber >= 0 && fiber <= 100 ? { fiber: round1(fiber) } : {}),
+        // Насыщенные жиры не больше всех жиров, сахар не больше углеводов; натрий — мг на 100 г (до 40 000)
+        ...(satFat !== null && satFat >= 0 && satFat <= per100.fat! + 0.05 ? { satFat: round1(satFat) } : {}),
+        ...(sugar !== null && sugar >= 0 && sugar <= per100.carbs! + 0.05 ? { sugar: round1(sugar) } : {}),
+        ...(sodium !== null && sodium >= 0 && sodium <= 40000 ? { sodium: Math.round(sodium) } : {}),
       },
       confidence,
       ...(['my', 'off', 'ai'].includes(r.source as string) ? { source: r.source as FoodSource } : {}),
@@ -70,5 +77,6 @@ export function parseFoodJson(data: unknown): AiResult {
   const comment = typeof d.comment === 'string' && d.comment.trim() ? d.comment.trim().slice(0, 300) : undefined
   const dishName = typeof d.dishName === 'string' && d.dishName.trim() ? d.dishName.trim().slice(0, 80) : undefined
   const question = typeof d.question === 'string' && d.question.trim() ? d.question.trim().slice(0, 200) : undefined
-  return { items, dropped, comment, ...(dishName ? { dishName } : {}), ...(question ? { question } : {}) }
+  const category = (['breakfast', 'lunch', 'dinner', 'snack'] as const).find((c) => c === d.category)
+  return { items, dropped, comment, ...(category ? { category } : {}), ...(dishName ? { dishName } : {}), ...(question ? { question } : {}) }
 }

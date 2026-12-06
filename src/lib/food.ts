@@ -10,6 +10,28 @@ export interface Per100 {
   carbs: number
   /** Клетчатка на 100 г — необязательно. */
   fiber?: number
+  /** Дополнительно (только если ИИ или источник их дал): насыщенные жиры и сахар, г; натрий, мг. На 100 г. */
+  satFat?: number
+  sugar?: number
+  sodium?: number
+}
+
+export type ExtraKey = 'satFat' | 'sugar' | 'sodium'
+export const EXTRA_KEYS: ExtraKey[] = ['satFat', 'sugar', 'sodium']
+
+/** Дополнительные нутриенты для порции. Только те, что реально известны (нет ключа — значения нет). */
+export function extrasFor(per100: Per100, grams: number): Partial<Record<ExtraKey, number>> {
+  const out: Partial<Record<ExtraKey, number>> = {}
+  for (const k of EXTRA_KEYS) {
+    const v = per100[k]
+    if (typeof v === 'number' && Number.isFinite(v)) out[k] = (v * grams) / 100
+  }
+  return out
+}
+
+/** Вес при изменении числа порций (0.5, 1, 1.5…): граммы, округлённые до целых, минимум 1. */
+export function scaleGrams(baseGrams: number, servings: number): number {
+  return Math.max(1, Math.round(baseGrams * servings))
 }
 
 export const ZERO: Macros = { kcal: 0, protein: 0, fat: 0, carbs: 0, fiber: 0 }
