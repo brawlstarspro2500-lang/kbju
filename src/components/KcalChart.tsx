@@ -1,3 +1,5 @@
+import { locale } from '../i18n'
+import { tr } from '../i18n'
 import { useState } from 'react'
 import type { DayTotal } from '../lib/stats'
 import { dayLabel, parseDateStr } from '../lib/date'
@@ -18,7 +20,7 @@ function niceStep(max: number) {
   return 5000
 }
 
-export default function KcalChart({ days, target, unit = 'ккал', min = 500, color }: { days: DayTotal[]; target: number | null; unit?: string; min?: number; color?: string }) {
+export default function KcalChart({ days, target, unit = tr("ккал"), min = 500, color }: { days: DayTotal[]; target: number | null; unit?: string; min?: number; color?: string }) {
   const [sel, setSel] = useState<number | null>(null)
   const max = Math.max(target ?? 0, ...days.map((d) => d.kcal), min) * 1.08
   const step = niceStep(max)
@@ -39,13 +41,13 @@ export default function KcalChart({ days, target, unit = 'ккал', min = 500, 
         {selected ? (
           <>
             <b>{fmt(selected.kcal)} {unit}</b> · {dayLabel(selected.date)}
-            {selected.logged ? ` · Б ${fmt(selected.protein)} · Ж ${fmt(selected.fat)} · У ${fmt(selected.carbs)}` : ' · нет записей'}
+            {selected.logged ? ` · ${tr('Б')} ${fmt(selected.protein)} · ${tr('Ж')} ${fmt(selected.fat)} · ${tr('У')} ${fmt(selected.carbs)}` : ' · ' + tr('нет записей')}
           </>
         ) : (
-          <span className="muted">Нажмите на столбец, чтобы увидеть день</span>
+          <span className="muted">{tr("Нажмите на столбец, чтобы увидеть день")}</span>
         )}
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" role="img" aria-label="Калории по дням">
+      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" role="img" aria-label={tr("Калории по дням")}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="grid" />
@@ -63,7 +65,7 @@ export default function KcalChart({ days, target, unit = 'ккал', min = 500, 
               {i % labelEvery === 0 || i === days.length - 1 ? (
                 <text x={x + bw / 2} y={H - 6} className="axis" textAnchor="middle">
                   {days.length <= 7
-                    ? parseDateStr(d.date).toLocaleDateString('ru-RU', { weekday: 'short' })
+                    ? parseDateStr(d.date).toLocaleDateString(locale(), { weekday: 'short' })
                     : parseDateStr(d.date).getDate()}
                 </text>
               ) : null}
@@ -88,7 +90,7 @@ export default function KcalChart({ days, target, unit = 'ккал', min = 500, 
       </svg>
       {target !== null && (
         <div className="chart-legend">
-          <span className="legend-dash" aria-hidden /> норма {fmt(target)} {unit}
+          <span className="legend-dash" aria-hidden /> {tr("норма")} {fmt(target)} {unit}
         </div>
       )}
     </div>

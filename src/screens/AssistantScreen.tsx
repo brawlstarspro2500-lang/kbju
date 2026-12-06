@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { AiError, type AiResult } from '../ai'
 import type { AssistantTools } from '../ai/assistant'
@@ -30,7 +31,7 @@ export interface ChatState {
 
 export const EMPTY_CHAT: ChatState = { messages: [], history: [] }
 
-const EXAMPLES = ['Сколько КБЖУ в банане?', 'Я съел дабл биг тейсти и колу 0,5 на обед', 'Сколько белка мне осталось сегодня?', 'Чем перекусить на 200 ккал?']
+const EXAMPLES = [tr("Сколько КБЖУ в банане?"), tr("Я съел дабл биг тейсти и колу 0,5 на обед"), tr("Сколько белка мне осталось сегодня?"), tr("Чем перекусить на 200 ккал?")]
 const MEALS: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack']
 const r1 = (n: number) => Math.round(n * 10) / 10
 
@@ -41,7 +42,7 @@ function makeTools(onPropose: (r: AiResult, meal: MealType) => void): AssistantT
       const [foods, dishes] = await Promise.all([db.foods.toArray(), db.dishes.toArray()])
       return searchFoods([...foods.map(foodItem), ...dishes.map(dishItem)], query)
         .slice(0, 5)
-        .map((x) => ({ name: x.name, brand: x.brand, kind: x.kind === 'dish' ? 'блюдо' : 'продукт', per100: { kcal: Math.round(x.kcal), protein: r1(x.protein), fat: r1(x.fat), carbs: r1(x.carbs) } }))
+        .map((x) => ({ name: x.name, brand: x.brand, kind: x.kind === 'dish' ? tr("блюдо") : tr("продукт"), per100: { kcal: Math.round(x.kcal), protein: r1(x.protein), fat: r1(x.fat), carbs: r1(x.carbs) } }))
     },
     searchOpenFoodFacts: (query) => searchOff(query),
     async getDaySummary() {
@@ -107,7 +108,7 @@ export default function AssistantScreen({ chat, setChat, onBack }: { chat: ChatS
       const turn = await ai.assistant(history, msg, makeTools((result, meal) => (proposal = { result, meal })))
       setChat((c) => ({ history: turn.history, provider: ai.id, messages: [...c.messages, { id: idRef.current++, role: 'assistant', text: turn.reply, proposal }] }))
     } catch (e) {
-      const text = e instanceof AiError ? e.message : 'Что-то пошло не так. Попробуйте ещё раз.'
+      const text = e instanceof AiError ? e.message : tr("Что-то пошло не так. Попробуйте ещё раз.")
       setChat((c) => ({ ...c, messages: [...c.messages, { id: idRef.current++, role: 'error', text }] }))
     } finally {
       setBusy(false)
@@ -120,26 +121,26 @@ export default function AssistantScreen({ chat, setChat, onBack }: { chat: ChatS
     <div className="assistant">
       {onBack && (
         <button className="link back" onClick={onBack}>
-          ‹ Назад
+          {tr("‹ Назад")}
         </button>
       )}
       <header className="large-title with-action">
-        Помощник
+        {tr("Помощник")}
         {chat.messages.length > 0 && (
           <button className="link small" onClick={() => setChat(() => EMPTY_CHAT)} disabled={busy}>
-            Очистить
+            {tr("Очистить")}
           </button>
         )}
       </header>
 
       {!key ? (
         <div className="card notice warn">
-          Помощнику нужен ИИ: <b>Настройки → ИИ</b> (Gemini — бесплатно) или «Демо».
+          {tr("Помощнику нужен ИИ:")} <b>{tr("Настройки → ИИ")}</b> {tr("(Gemini — бесплатно) или «Демо».")}
         </div>
       ) : (
         <p className="muted small assistant-note">
-          {ai.info.title}{ai.id === 'demo' ? '' : ` · ${ai.model}`}. Ищет в ваших продуктах и в Open Food Facts, иначе оценивает сам. Сообщения отправляются выбранному ИИ;
-          дневник — только если разрешено в Настройках. История чата не сохраняется. Один вопрос — 1–4 запроса к ИИ.
+          {ai.info.title}{ai.id === 'demo' ? '' : ` · ${ai.model}`}.{' '}
+          {tr('Ищет в ваших продуктах и в Open Food Facts, иначе оценивает сам. Сообщения отправляются выбранному ИИ; дневник — только если разрешено в Настройках. История чата не сохраняется. Один вопрос — 1–4 запроса к ИИ.')}
         </p>
       )}
 
@@ -159,12 +160,12 @@ export default function AssistantScreen({ chat, setChat, onBack }: { chat: ChatS
             <div className="bubble-text">{m.text}</div>
             {m.proposal && (
               <button className="btn small bubble-btn" disabled={m.added} onClick={() => setReview(m.id)}>
-                {m.added ? 'Добавлено ✓' : `Проверить и добавить (${m.proposal.result.items.length}) · ${MEAL_LABEL[m.proposal.meal]}`}
+                {m.added ? tr("Добавлено ✓") : tr('Проверить и добавить ({n}) · {meal}', { n: m.proposal.result.items.length, meal: MEAL_LABEL[m.proposal.meal] })}
               </button>
             )}
           </div>
         ))}
-        {busy && <div className="bubble assistant typing">Думаю…</div>}
+        {busy && <div className="bubble assistant typing">{tr("Думаю…")}</div>}
         <div ref={endRef} />
       </div>
 
@@ -178,7 +179,7 @@ export default function AssistantScreen({ chat, setChat, onBack }: { chat: ChatS
         <textarea
           rows={1}
           value={text}
-          placeholder={key ? 'Сообщение помощнику' : 'Нужен ИИ — см. Настройки'}
+          placeholder={key ? tr("Сообщение помощнику") : tr("Нужен ИИ — см. Настройки")}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -189,7 +190,7 @@ export default function AssistantScreen({ chat, setChat, onBack }: { chat: ChatS
           disabled={!key || busy}
           maxLength={2000}
         />
-        <button className="btn send" type="submit" disabled={!key || busy || !text.trim()} aria-label="Отправить">
+        <button className="btn send" type="submit" disabled={!key || busy || !text.trim()} aria-label={tr("Отправить")}>
           ↑
         </button>
       </form>

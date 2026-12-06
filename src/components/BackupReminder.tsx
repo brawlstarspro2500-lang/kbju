@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, setSetting } from '../db/db'
 import { useSetting } from '../db/hooks'
@@ -14,14 +15,14 @@ export default function BackupReminder() {
   return (
     <div className="card reminder">
       <div>
-        <b>Сделайте резервную копию</b>
-        <div className="muted small">{last ? 'Последней копии больше недели.' : 'Копии ещё не было.'} Данные хранятся только на этом телефоне.</div>
+        <b>{tr("Сделайте резервную копию")}</b>
+        <div className="muted small">{last ? tr("Последней копии больше недели.") : tr("Копии ещё не было.")} {tr("Данные хранятся только на этом телефоне.")}</div>
       </div>
       <div className="reminder-actions">
         <button className="link" onClick={() => setSetting('backupSnoozeUntil', Date.now() + 3 * 24 * 3600 * 1000)}>
-          Позже
+          {tr("Позже")}
         </button>
-        <BackupButton label="Сохранить" className="btn small" />
+        <BackupButton label={tr("Сохранить")} className="btn small" />
       </div>
     </div>
   )

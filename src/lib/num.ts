@@ -1,3 +1,4 @@
+import { locale } from '../i18n'
 /** Разбор числа из поля ввода: понимает и запятую, и точку. Пустое или неверное → null. */
 export function parseNum(text: string): number | null {
   const t = text.trim().replace(/\s+/g, '').replace(',', '.')
@@ -14,5 +15,5 @@ export function round(n: number, digits = 0): number {
 
 /** Число для показа: «1 234», «12,5». */
 export function fmt(n: number, digits = 0): string {
-  return round(n, digits).toLocaleString('ru-RU', { maximumFractionDigits: digits })
+  return round(n, digits).toLocaleString(locale(), { maximumFractionDigits: digits })
 }

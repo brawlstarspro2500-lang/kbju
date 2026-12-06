@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useCallback, useState } from 'react'
 import { db, type Food } from '../db/db'
 import { fetchOff } from '../lib/off'
@@ -37,15 +38,15 @@ export default function BarcodeFlow({ onClose, onFood }: { onClose: () => void; 
             : { ...p, source: 'off' },
           noticeKind: incomplete ? 'warn' : 'info',
           notice: incomplete
-            ? 'Товар найден в Open Food Facts, но КБЖУ там указаны не полностью. Допишите их с упаковки.'
-            : 'Данные из Open Food Facts — открытой базы, которую заполняют люди. Сверьте с упаковкой и сохраните.',
+            ? tr("Товар найден в Open Food Facts, но КБЖУ там указаны не полностью. Допишите их с упаковки.")
+            : tr("Данные из Open Food Facts — открытой базы, которую заполняют люди. Сверьте с упаковкой и сохраните."),
         })
       } else if (r.status === 'not_found') {
         setStep({
           kind: 'form',
           prefill: { barcode: code, source: 'user' },
           noticeKind: 'warn',
-          notice: 'Этого товара нет в Open Food Facts. Введите название и КБЖУ с упаковки — в следующий раз он найдётся по штрихкоду сразу.',
+          notice: tr("Этого товара нет в Open Food Facts. Введите название и КБЖУ с упаковки — в следующий раз он найдётся по штрихкоду сразу."),
         })
       } else {
         setStep({ kind: 'form', prefill: { barcode: code, source: 'user' }, noticeKind: 'warn', notice: r.message })
@@ -57,8 +58,8 @@ export default function BarcodeFlow({ onClose, onFood }: { onClose: () => void; 
   if (step.kind === 'scan') return <ScannerSheet onClose={onClose} onCode={onCode} />
   if (step.kind === 'loading')
     return (
-      <Sheet title="Штрихкод" onClose={onClose}>
-        <p className="muted center pad">Ищем товар {step.code} в Open Food Facts…</p>
+      <Sheet title={tr("Штрихкод")} onClose={onClose}>
+        <p className="muted center pad">{tr("Ищем товар")} {step.code} {tr("в Open Food Facts…")}</p>
       </Sheet>
     )
   return (

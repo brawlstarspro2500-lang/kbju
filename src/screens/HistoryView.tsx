@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Entry, type MealType } from '../db/db'
@@ -30,16 +31,16 @@ export default function HistoryView() {
 
   return (
     <>
-      <SearchField value={query} onChange={setQuery} placeholder="Найти блюдо или ингредиент" />
+      <SearchField value={query} onChange={setQuery} placeholder={tr("Найти блюдо или ингредиент")} />
       <div className="row flat">
         <Segmented<Period>
           value={period}
           onChange={setPeriod}
           options={[
-            { value: '7', label: '7 дн.' },
-            { value: '30', label: '30 дн.' },
-            { value: '90', label: '90 дн.' },
-            { value: 'all', label: 'Всё' },
+            { value: '7', label: tr("7 дн.") },
+            { value: '30', label: tr("30 дн.") },
+            { value: '90', label: tr("90 дн.") },
+            { value: 'all', label: tr("Всё") },
           ]}
         />
       </div>
@@ -50,18 +51,18 @@ export default function HistoryView() {
           </button>
         ))}
         <button className={'chip' + (aiOnly ? ' on' : '')} onClick={() => setAiOnly(!aiOnly)}>
-          Только ИИ
+          {tr("Только ИИ")}
         </button>
       </div>
 
-      {entries && groups.length === 0 && <p className="muted center pad">Ничего не найдено.</p>}
+      {entries && groups.length === 0 && <p className="muted center pad">{tr("Ничего не найдено.")}</p>}
       {groups.map((g) => {
         const t = sumEntries(g.items)
         return (
           <section className="section" key={g.date}>
             <div className="meal-head">
               <h2>{dayLabel(g.date, today)}</h2>
-              <span className="muted">{prefs.hideCalories ? `Б ${Math.round(t.protein)} г` : u.energy(t.kcal)}</span>
+              <span className="muted">{prefs.hideCalories ? `${tr('Б')} ${Math.round(t.protein)} ${tr('г')}` : u.energy(t.kcal)}</span>
             </div>
             <div className="group">
               {g.items.map((e) => {
@@ -73,7 +74,7 @@ export default function HistoryView() {
                       <span className="item-name">
                         {e.name}
                         {e.approx && <span className="badge">≈</span>}
-                        {e.demo && <span className="badge demo">ДЕМО</span>}
+                        {e.demo && <span className="badge demo">{tr("ДЕМО")}</span>}
                       </span>
                       <span className="item-sub">
                         {MEALS.find((x) => x.id === e.meal)?.label} · {u.mass(e.grams)}

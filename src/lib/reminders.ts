@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type { Features, MealType } from '../db/db'
 
 export interface Reminder {
@@ -7,9 +8,9 @@ export interface Reminder {
 
 /** Когда приём пищи считается «пропущенным», если в нём ничего нет. */
 const MEAL_DEADLINES: { meal: MealType; hour: number; text: string }[] = [
-  { meal: 'breakfast', hour: 11, text: 'Не забудьте записать завтрак' },
-  { meal: 'lunch', hour: 16, text: 'Не забудьте записать обед' },
-  { meal: 'dinner', hour: 21, text: 'Не забудьте записать ужин' },
+  { meal: 'breakfast', hour: 11, text: tr("Не забудьте записать завтрак") },
+  { meal: 'lunch', hour: 16, text: tr("Не забудьте записать обед") },
+  { meal: 'dinner', hour: 21, text: tr("Не забудьте записать ужин") },
 ]
 
 /** Сколько воды «должно» быть выпито к этому часу: равномерно с 8:00 до 22:00. */
@@ -41,7 +42,7 @@ export function dueReminders(args: {
   if (features.water && features.reminders.water) {
     const pace = waterPace(features.waterGoalMl, now)
     if (pace - waterMl >= 500 && waterMl < features.waterGoalMl)
-      out.push({ id: 'water', text: `Выпейте воды: сегодня ${waterMl} из ${features.waterGoalMl} мл, к этому времени хорошо бы около ${pace} мл` })
+      out.push({ id: 'water', text: tr('Выпейте воды: сегодня {w} из {g} мл, к этому времени хорошо бы около {p} мл', { w: waterMl, g: features.waterGoalMl, p: pace }) })
   }
   return out.filter((r) => dismissed[r.id] !== today)
 }

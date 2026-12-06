@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useState } from 'react'
 import type { Food } from '../db/db'
 import { createFood, deleteFood, updateFood, type FoodInput } from '../db/repo'
@@ -52,7 +53,7 @@ export default function FoodFormSheet({
   const fromMacros = macrosKnown ? kcalFromMacros(per100 as Per100) : null
 
   async function save() {
-    if (!name.trim()) return setError('Введите название')
+    if (!name.trim()) return setError(tr("Введите название"))
     const err = validatePer100(per100)
     if (err) return setError(err)
     const data = { name, brand, ...(per100 as Per100) }
@@ -66,52 +67,52 @@ export default function FoodFormSheet({
       }
       onClose()
     } catch {
-      setError('Не удалось сохранить продукт. Попробуйте ещё раз.')
+      setError(tr("Не удалось сохранить продукт. Попробуйте ещё раз."))
     }
   }
 
   async function remove() {
     if (!food) return
-    if (!confirm(`Удалить «${food.name}»? Уже записанные в дневник порции останутся.`)) return
+    if (!confirm(tr('Удалить «{n}»? Уже записанные в дневник порции останутся.', { n: food.name }))) return
     await deleteFood(food.id)
     onClose()
   }
 
   return (
-    <Sheet title={food ? 'Продукт' : 'Новый продукт'} onClose={onClose} action={{ label: 'Готово', onClick: save }}>
+    <Sheet title={food ? tr("Продукт") : tr("Новый продукт")} onClose={onClose} action={{ label: tr("Готово"), onClick: save }}>
       {notice && <div className={'card notice' + (noticeKind === 'warn' ? ' warn' : '')}>{notice}</div>}
       <Section>
-        <TextRow label="Название" value={name} onChange={setName} placeholder="Например, гречка" autoFocus={!food && !initialName && !prefill?.name} />
-        <TextRow label="Бренд" value={brand} onChange={setBrand} placeholder="необязательно" />
+        <TextRow label={tr("Название")} value={name} onChange={setName} placeholder={tr("Например, гречка")} autoFocus={!food && !initialName && !prefill?.name} />
+        <TextRow label={tr("Бренд")} value={brand} onChange={setBrand} placeholder={tr("необязательно")} />
         {barcode && (
           <div className="row">
-            <span className="row-label short">Штрихкод</span>
+            <span className="row-label short">{tr("Штрихкод")}</span>
             <span className="row-value">{barcode}</span>
           </div>
         )}
       </Section>
       <Section
-        title="На 100 г"
+        title={tr("На 100 г")}
         footer={
           fromMacros !== null
-            ? `По БЖУ получается ≈ ${fmt(fromMacros)} ккал. Если сильно отличается от калорий — проверьте цифры на упаковке.`
-            : 'Возьмите цифры с упаковки или из справочника.'
+            ? tr('По БЖУ получается ≈ {n} ккал. Если сильно отличается от калорий — проверьте цифры на упаковке.', { n: fmt(fromMacros) })
+            : tr("Возьмите цифры с упаковки или из справочника.")
         }
       >
-        <NumberRow label="Калории" value={kcal} onChange={setKcal} unit="ккал" placeholder="0" />
-        <NumberRow label="Белки" value={protein} onChange={setProtein} unit="г" placeholder="0" />
-        <NumberRow label="Жиры" value={fat} onChange={setFat} unit="г" placeholder="0" />
-        <NumberRow label="Углеводы" value={carbs} onChange={setCarbs} unit="г" placeholder="0" />
-        <NumberRow label="Клетчатка" value={fiber} onChange={setFiber} unit="г" placeholder="необяз." />
+        <NumberRow label={tr("Калории")} value={kcal} onChange={setKcal} unit={tr("ккал")} placeholder="0" />
+        <NumberRow label={tr("Белки")} value={protein} onChange={setProtein} unit={tr("г")} placeholder="0" />
+        <NumberRow label={tr("Жиры")} value={fat} onChange={setFat} unit={tr("г")} placeholder="0" />
+        <NumberRow label={tr("Углеводы")} value={carbs} onChange={setCarbs} unit={tr("г")} placeholder="0" />
+        <NumberRow label={tr("Клетчатка")} value={fiber} onChange={setFiber} unit={tr("г")} placeholder={tr("необяз.")} />
       </Section>
       {error && <p className="error-text">{error}</p>}
       <div className="actions">
         <button className="btn wide" onClick={save}>
-          Сохранить
+          {tr("Сохранить")}
         </button>
         {food && (
           <button className="btn wide danger-plain" onClick={remove}>
-            Удалить продукт
+            {tr("Удалить продукт")}
           </button>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useState } from 'react'
 import type { Entry } from '../db/db'
 import { db } from '../db/db'
@@ -20,15 +21,15 @@ export default function EntryDetailSheet({ entry, onClose }: { entry: Entry; onC
   const pre = entry.approx ? '≈ ' : ''
 
   const rows: [string, string][] = [
-    ['Энергия', pre + u.energy(m.kcal)],
-    ['Белки', `${pre}${fmt(m.protein, 1)} г`],
-    ['Жиры', `${pre}${fmt(m.fat, 1)} г`],
-    ['Углеводы', `${pre}${fmt(m.carbs, 1)} г`],
-    ['Клетчатка', entry.per100.fiber !== undefined ? `${pre}${fmt(m.fiber ?? 0, 1)} г` : '—'],
+    [tr("Энергия"), pre + u.energy(m.kcal)],
+    [tr('Белки'), `${pre}${fmt(m.protein, 1)} ${tr('г')}`],
+    [tr('Жиры'), `${pre}${fmt(m.fat, 1)} ${tr('г')}`],
+    [tr('Углеводы'), `${pre}${fmt(m.carbs, 1)} ${tr('г')}`],
+    [tr("Клетчатка"), entry.per100.fiber !== undefined ? `${pre}${fmt(m.fiber ?? 0, 1)} ${tr('г')}` : '—'],
   ]
 
   return (
-    <Sheet title="Запись" onClose={onClose} closeLabel="Закрыть">
+    <Sheet title={tr("Запись")} onClose={onClose} closeLabel={tr("Закрыть")}>
       {entry.photo && (
         <div className="detail-photo">
           <img src={entry.photo} alt={entry.name} />
@@ -40,8 +41,8 @@ export default function EntryDetailSheet({ entry, onClose }: { entry: Entry; onC
           {dayLabel(entry.date)} · {MEAL_LABEL[entry.meal]} · {u.mass(entry.grams)}
         </div>
         <div className="detail-badges">
-          {entry.approx && <span className="badge">≈ оценка ИИ, не точное измерение</span>}
-          {entry.demo && <span className="badge demo">ДЕМО</span>}
+          {entry.approx && <span className="badge">{tr("≈ оценка ИИ, не точное измерение")}</span>}
+          {entry.demo && <span className="badge demo">{tr("ДЕМО")}</span>}
         </div>
       </div>
 
@@ -53,11 +54,11 @@ export default function EntryDetailSheet({ entry, onClose }: { entry: Entry; onC
           </div>
         ))}
       </div>
-      <p className="muted small center">На 100 г: {u.energy(entry.per100.kcal)} · Б {fmt(entry.per100.protein, 1)} · Ж {fmt(entry.per100.fat, 1)} · У {fmt(entry.per100.carbs, 1)}</p>
+      <p className="muted small center">{tr('На 100 г')}: {u.energy(entry.per100.kcal)} {tr("· Б")} {fmt(entry.per100.protein, 1)} {tr("· Ж")} {fmt(entry.per100.fat, 1)} {tr("· У")} {fmt(entry.per100.carbs, 1)}</p>
 
       {entry.ingredients && entry.ingredients.length > 0 && (
         <section className="section">
-          <h2 className="section-title">Ингредиенты</h2>
+          <h2 className="section-title">{tr("Ингредиенты")}</h2>
           <div className="group">
             {entry.ingredients.map((i, k) => (
               <div className="row" key={k}>
@@ -72,20 +73,20 @@ export default function EntryDetailSheet({ entry, onClose }: { entry: Entry; onC
       {msg && <p className="ok-text">{msg}</p>}
       <div className="actions detail-actions">
         <button className="btn wide" onClick={() => setEdit(true)}>
-          Изменить вес или приём пищи
+          {tr("Изменить вес или приём пищи")}
         </button>
         <button className="btn wide secondary" onClick={() => setAgain(true)}>
-          + Добавить ещё раз сегодня
+          {tr("+ Добавить ещё раз сегодня")}
         </button>
         <button
           className="btn wide secondary"
           onClick={async () => {
             await createFood({ name: entry.name, ...entry.per100, source: entry.approx ? 'ai' : 'user' })
             haptic('success')
-            setMsg('Сохранено в «Мои продукты» — теперь его можно найти поиском и добавить в избранное.')
+            setMsg(tr("Сохранено в «Мои продукты» — теперь его можно найти поиском и добавить в избранное."))
           }}
         >
-          ☆ Сохранить как мой продукт
+          {tr("☆ Сохранить как мой продукт")}
         </button>
         {entry.photo && (
           <button
@@ -95,30 +96,30 @@ export default function EntryDetailSheet({ entry, onClose }: { entry: Entry; onC
               onClose()
             }}
           >
-            Удалить фото записи
+            {tr("Удалить фото записи")}
           </button>
         )}
         <button
           className="btn wide danger-plain"
           onClick={async () => {
-            if (!confirm(`Удалить «${entry.name}» из дневника?`)) return
+            if (!confirm(tr('Удалить «{n}» из дневника?', { n: entry.name }))) return
             await deleteEntry(entry.id)
             onClose()
           }}
         >
-          Удалить запись
+          {tr("Удалить запись")}
         </button>
       </div>
 
       {edit && (
         <PortionSheet
-          title="Изменить"
+          title={tr("Изменить")}
           name={entry.name}
           per100={entry.per100}
           initialGrams={entry.grams}
           meal={entry.meal}
           approx={entry.approx}
-          saveLabel="Сохранить"
+          saveLabel={tr("Сохранить")}
           onClose={() => setEdit(false)}
           onSave={async (grams, meal) => {
             await updateEntry(entry.id, { grams, meal })
@@ -128,7 +129,7 @@ export default function EntryDetailSheet({ entry, onClose }: { entry: Entry; onC
       )}
       {again && (
         <PortionSheet
-          title="Добавить ещё раз"
+          title={tr("Добавить ещё раз")}
           name={entry.name}
           per100={entry.per100}
           initialGrams={entry.grams}
@@ -138,7 +139,7 @@ export default function EntryDetailSheet({ entry, onClose }: { entry: Entry; onC
           onSave={async (grams, meal) => {
             await addEntry({ date: todayStr(), meal, name: entry.name, grams, per100: entry.per100, foodId: entry.foodId, dishId: entry.dishId, approx: entry.approx, ingredients: entry.ingredients })
             haptic('success')
-            setMsg('Добавлено в сегодняшний дневник.')
+            setMsg(tr("Добавлено в сегодняшний дневник."))
           }}
         />
       )}

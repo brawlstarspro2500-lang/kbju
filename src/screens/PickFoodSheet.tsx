@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Food } from '../db/db'
@@ -18,18 +19,18 @@ export default function PickFoodSheet({ onClose, onPicked }: { onClose: () => vo
   const list = useMemo(() => (foods ? (query.trim() ? searchFoods(foods, query) : [...foods].sort(byName)) : []), [foods, query])
 
   return (
-    <Sheet title="Ингредиент" onClose={onClose}>
-      <SearchField value={query} onChange={setQuery} placeholder="Найти продукт" />
+    <Sheet title={tr("Ингредиент")} onClose={onClose}>
+      <SearchField value={query} onChange={setQuery} placeholder={tr("Найти продукт")} />
       <button className="btn wide secondary" onClick={() => setCreating(true)}>
-        + Новый продукт{query.trim() ? ` «${query.trim()}»` : ''}
+        {tr("+ Новый продукт")}{query.trim() ? ` «${query.trim()}»` : ''}
       </button>
-      {foods && <FoodList foods={list} emptyText="Ничего не нашлось. Добавьте новый продукт." onPick={setPicked} />}
+      {foods && <FoodList foods={list} emptyText={tr("Ничего не нашлось. Добавьте новый продукт.")} onPick={setPicked} />}
       {picked && (
         <PortionSheet
-          title="Сколько граммов"
+          title={tr("Сколько граммов")}
           name={picked.name}
           per100={picked}
-          saveLabel="Добавить"
+          saveLabel={tr("Добавить")}
           onClose={() => setPicked(null)}
           onSave={(grams) => {
             onPicked(picked, grams)

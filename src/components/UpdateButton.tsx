@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useState } from 'react'
 import { checkForUpdate, hasWaitingUpdate } from '../lib/updates'
 
@@ -11,13 +12,13 @@ export default function UpdateButton() {
     setMsg(null)
     try {
       const r = await checkForUpdate()
-      if (r === 'offline') return setMsg('Нет интернета — проверить обновления не получится.')
-      if (r === 'unavailable') return setMsg('Обновления работают в приложении, установленном на экран «Домой».')
+      if (r === 'offline') return setMsg(tr("Нет интернета — проверить обновления не получится."))
+      if (r === 'unavailable') return setMsg(tr("Обновления работают в приложении, установленном на экран «Домой»."))
       // Даём браузеру пару секунд скачать новую версию.
       await new Promise((res) => setTimeout(res, 2500))
-      setMsg((await hasWaitingUpdate()) ? 'Новая версия скачана — нажмите «Обновить» на плашке внизу.' : 'У вас последняя версия.')
+      setMsg((await hasWaitingUpdate()) ? tr("Новая версия скачана — нажмите «Обновить» на плашке внизу.") : tr("У вас последняя версия."))
     } catch {
-      setMsg('Не удалось проверить. Попробуйте позже.')
+      setMsg(tr("Не удалось проверить. Попробуйте позже."))
     } finally {
       setBusy(false)
     }
@@ -26,7 +27,7 @@ export default function UpdateButton() {
   return (
     <div className="center">
       <button className="link small" onClick={run} disabled={busy}>
-        {busy ? 'Проверяем…' : 'Проверить обновления'}
+        {busy ? tr("Проверяем…") : tr("Проверить обновления")}
       </button>
       {msg && <p className="muted small">{msg}</p>}
     </div>

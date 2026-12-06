@@ -1,5 +1,6 @@
 // Резервная копия: все данные дневника в один JSON-файл.
 // API-ключ ИИ хранится отдельно (localStorage) и в копию НЕ попадает.
+import { tr } from '../i18n'
 import { validateBody, type BodyParams } from '../lib/nutrition'
 import { mergeFeatures } from './repo'
 import { mergePrefs } from '../settings/prefs'
@@ -105,13 +106,13 @@ export function parseBackup(text: string): { data: BackupData; skipped: number; 
   try {
     json = JSON.parse(text)
   } catch {
-    throw new BackupError('Это не файл резервной копии: не удалось прочитать JSON.')
+    throw new BackupError(tr("Это не файл резервной копии: не удалось прочитать JSON."))
   }
   const f = json as Partial<BackupFile>
   if (!f || typeof f !== 'object' || f.app !== BACKUP_APP || !f.data || typeof f.data !== 'object')
-    throw new BackupError('Это не резервная копия этого приложения.')
+    throw new BackupError(tr("Это не резервная копия этого приложения."))
   if (typeof f.format !== 'number' || f.format > BACKUP_FORMAT)
-    throw new BackupError('Копия сделана более новой версией приложения. Обновите приложение и попробуйте снова.')
+    throw new BackupError(tr("Копия сделана более новой версией приложения. Обновите приложение и попробуйте снова."))
   let skipped = 0
   const data = {} as BackupData
   for (const t of TABLES) {

@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { fmt } from '../lib/num'
 
 /** Строка списка: продукт или блюдо (значения на 100 г). */
@@ -33,18 +34,18 @@ export default function FoodList<T extends ListItem>({
           <button className="item-main" onClick={() => onPick(f)}>
             <span className="item-name">
               {f.name}
-              {f.kind === 'dish' && <span className="badge">блюдо</span>}
+              {f.kind === 'dish' && <span className="badge">{tr("блюдо")}</span>}
             </span>
             <span className="item-sub">
               {f.brand ? f.brand + ' · ' : ''}
-              {fmt(f.kcal)} ккал · Б {fmt(f.protein, 1)} · Ж {fmt(f.fat, 1)} · У {fmt(f.carbs, 1)} на 100 г
+              {fmt(f.kcal)} {tr("ккал · Б")} {fmt(f.protein, 1)} {tr("· Ж")} {fmt(f.fat, 1)} {tr("· У")} {fmt(f.carbs, 1)} {tr("на 100 г")}
             </span>
           </button>
           {onStar && (
             <button
               className={'star' + (f.favorite ? ' on' : '')}
               onClick={() => onStar(f)}
-              aria-label={f.favorite ? 'Убрать из избранного' : 'В избранное'}
+              aria-label={f.favorite ? tr("Убрать из избранного") : tr("В избранное")}
             >
               {f.favorite ? '★' : '☆'}
             </button>

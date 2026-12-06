@@ -1,4 +1,5 @@
 // Общие правила для всех провайдеров ИИ: повтор при временных сбоях и ограничение частоты запросов.
+import { tr } from '../i18n'
 import { AiError } from './types'
 
 const sleep = (ms: number, signal?: AbortSignal) =>
@@ -55,7 +56,7 @@ export class RateLimiter {
     const t = this.now()
     this.stamps = this.stamps.filter((s) => t - s < 60_000)
     if (this.stamps.length >= this.perMinute)
-      throw new AiError('quota', 'Слишком много запросов к ИИ подряд. Подождите минуту — это защищает ваш бесплатный лимит.')
+      throw new AiError('quota', tr("Слишком много запросов к ИИ подряд. Подождите минуту — это защищает ваш бесплатный лимит."))
     this.stamps.push(t)
   }
 }

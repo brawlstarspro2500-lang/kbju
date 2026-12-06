@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type { Macros } from '../lib/nutrition'
 import { fmt } from '../lib/num'
 import { useCountUp } from '../design/motion'
@@ -12,14 +13,14 @@ function Bar({ label, eaten, target, color }: { label: string; eaten: number; ta
       <div className="macro-head">
         <span>{label}</span>
         <span className="muted">
-          {fmt(eaten)} / {fmt(target)} г
+          {fmt(eaten)} / {fmt(target)} {tr("г")}
         </span>
       </div>
       <div className="bar">
         <div className="bar-fill" style={{ width: pct + '%', background: color }} />
       </div>
       <div className={'macro-left' + (left < 0 ? ' over' : '')}>
-        {left >= 0 ? `осталось ${fmt(left)} г` : `больше на ${fmt(-left)} г`}
+        {left >= 0 ? tr('осталось {n} г', { n: fmt(left) }) : tr('больше на {n} г', { n: fmt(-left) })}
       </div>
     </div>
   )
@@ -31,7 +32,7 @@ export default function MacroSummary({ eaten: raw, target, hideKcal }: { eaten: 
   const left = target.kcal - eaten.kcal
   const pct = target.kcal > 0 ? Math.min(1, eaten.kcal / target.kcal) : 0
   const eu = usePrefs().energyUnit
-  const el = eu === 'kj' ? 'кДж' : 'ккал'
+  const el = eu === 'kj' ? tr("кДж") : tr("ккал")
   const shownLeft = useCountUp(energyValue(left, eu))
   const R = 52
   const C = 2 * Math.PI * R
@@ -60,17 +61,17 @@ export default function MacroSummary({ eaten: raw, target, hideKcal }: { eaten: 
         </svg>
         <div className="kcal-text">
           <div className="kcal-big">{fmt(Math.abs(shownLeft))}</div>
-          <div className="muted">{left >= 0 ? `${el} осталось` : `${el} сверх нормы`}</div>
+          <div className="muted">{left >= 0 ? tr('{u} осталось', { u: el }) : tr('{u} сверх нормы', { u: el })}</div>
         </div>
       </div>
       <div className="kcal-line muted">
-        Съедено {fmt(energyValue(eaten.kcal, eu))} из {fmt(energyValue(target.kcal, eu))} {el}
+        {tr("Съедено")} {fmt(energyValue(eaten.kcal, eu))} {tr("из")} {fmt(energyValue(target.kcal, eu))} {el}
       </div>
       </>)}
       <div className="macros">
-        <Bar label="Белки" eaten={eaten.protein} target={target.protein} color="var(--protein)" />
-        <Bar label="Жиры" eaten={eaten.fat} target={target.fat} color="var(--fat)" />
-        <Bar label="Углеводы" eaten={eaten.carbs} target={target.carbs} color="var(--carbs)" />
+        <Bar label={tr("Белки")} eaten={eaten.protein} target={target.protein} color="var(--protein)" />
+        <Bar label={tr("Жиры")} eaten={eaten.fat} target={target.fat} color="var(--fat)" />
+        <Bar label={tr("Углеводы")} eaten={eaten.carbs} target={target.carbs} color="var(--carbs)" />
       </div>
     </div>
   )

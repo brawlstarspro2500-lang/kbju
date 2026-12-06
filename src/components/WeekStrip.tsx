@@ -1,3 +1,5 @@
+import { locale } from '../i18n'
+import { tr } from '../i18n'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { weekDays } from '../lib/calendar'
@@ -13,14 +15,14 @@ export default function WeekStrip({ today, onPick, onMore }: { today: string; on
         const dt = parseDateStr(d)
         return (
           <button key={d} className={'week-day' + (d === today ? ' today' : '') + (d > today ? ' future' : '')} onClick={() => onPick(d)} disabled={d > today}>
-            <span className="wd">{dt.toLocaleDateString('ru-RU', { weekday: 'short' })}</span>
+            <span className="wd">{dt.toLocaleDateString(locale(), { weekday: 'short' })}</span>
             <span className="dn">{dt.getDate()}</span>
             <i className={'cal-dot' + (logged?.has(d) ? '' : ' off')} />
           </button>
         )
       })}
-      <button className="week-day more" onClick={onMore} aria-label="Открыть календарь">
-        <span className="wd">все</span>
+      <button className="week-day more" onClick={onMore} aria-label={tr("Открыть календарь")}>
+        <span className="wd">{tr("все")}</span>
         <span className="dn">▦</span>
         <i className="cal-dot off" />
       </button>

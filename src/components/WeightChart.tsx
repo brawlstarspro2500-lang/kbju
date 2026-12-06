@@ -1,3 +1,5 @@
+import { locale } from '../i18n'
+import { tr } from '../i18n'
 import { useState } from 'react'
 import type { WeightRecord } from '../db/db'
 import { dayLabel, parseDateStr } from '../lib/date'
@@ -9,7 +11,7 @@ const PAD = { top: 14, right: 12, bottom: 22, left: 36 }
 
 export default function WeightChart({ records }: { records: WeightRecord[] }) {
   const [sel, setSel] = useState<number | null>(null)
-  if (records.length < 2) return <p className="muted center pad">График появится, когда будет хотя бы две записи веса.</p>
+  if (records.length < 2) return <p className="muted center pad">{tr("График появится, когда будет хотя бы две записи веса.")}</p>
 
   const t0 = parseDateStr(records[0].date).getTime()
   const t1 = parseDateStr(records[records.length - 1].date).getTime()
@@ -26,20 +28,20 @@ export default function WeightChart({ records }: { records: WeightRecord[] }) {
   for (let v = Math.ceil(lo / stepY) * stepY; v <= hi; v += stepY) ticks.push(v)
   const pts = records.map((r) => `${x(r.date)},${y(r.weightKg)}`).join(' ')
   const selected = sel !== null ? records[sel] : null
-  const fmtDay = (d: string) => parseDateStr(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
+  const fmtDay = (d: string) => parseDateStr(d).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })
 
   return (
     <div className="chart">
       <div className="chart-readout" aria-live="polite">
         {selected ? (
           <>
-            <b>{fmt(selected.weightKg, 1)} кг</b> · {dayLabel(selected.date)}
+            <b>{fmt(selected.weightKg, 1)} {tr("кг")}</b> · {dayLabel(selected.date)}
           </>
         ) : (
-          <span className="muted">Нажмите на точку, чтобы увидеть запись</span>
+          <span className="muted">{tr("Нажмите на точку, чтобы увидеть запись")}</span>
         )}
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" role="img" aria-label="Вес по дням">
+      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" role="img" aria-label={tr("Вес по дням")}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="grid" />

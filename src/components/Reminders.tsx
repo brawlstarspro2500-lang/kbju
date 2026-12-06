@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, setSetting, type Features, type MealType } from '../db/db'
 import { useSetting } from '../db/hooks'
@@ -21,7 +22,7 @@ export default function Reminders({ today, features, tick }: { today: string; fe
           <div>🔔 {r.text}</div>
           <div className="reminder-actions">
             <button className="link" onClick={() => setSetting('remindersDismissed', { ...(dismissed ?? {}), [r.id]: today })}>
-              Скрыть до завтра
+              {tr("Скрыть до завтра")}
             </button>
           </div>
         </div>

@@ -1,4 +1,5 @@
 // Выбор провайдера ИИ и общие правила: ключ, модель, ограничение частоты, кэш.
+import { tr } from '../i18n'
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, setSetting } from '../db/db'
@@ -28,27 +29,27 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     title: 'Google Gemini',
     free: true,
     keyUrl: 'aistudio.google.com',
-    note: 'Бесплатный тариф. Не подключайте оплату (billing) — тогда списать ничего не могут.',
+    note: tr("Бесплатный тариф. Не подключайте оплату (billing) — тогда списать ничего не могут."),
   },
   claude: {
     provider: claude,
     title: 'Anthropic Claude',
     free: false,
     keyUrl: 'platform.claude.com',
-    note: 'Платно, по количеству запросов. Обязательно поставьте маленький лимит трат в Claude Console.',
+    note: tr("Платно, по количеству запросов. Обязательно поставьте маленький лимит трат в Claude Console."),
   },
   openai: {
     provider: openai,
     title: 'OpenAI',
     free: false,
     keyUrl: 'platform.openai.com',
-    note: 'Платно, по количеству запросов. Обязательно поставьте маленький лимит трат в настройках OpenAI.',
+    note: tr("Платно, по количеству запросов. Обязательно поставьте маленький лимит трат в настройках OpenAI."),
   },
   demo: {
     provider: demoProvider,
-    title: 'Демо (без ИИ)',
+    title: tr("Демо (без ИИ)"),
     free: true,
-    note: 'Пример работы без ключа и интернета. Все цифры выдуманы и помечены «ДЕМО».',
+    note: tr("Пример работы без ключа и интернета. Все цифры выдуманы и помечены «ДЕМО»."),
   },
 }
 
@@ -110,6 +111,8 @@ export function useAi() {
   const model = useModel(id)
   const ready = id === 'demo' || !!key
   const opts = (signal?: AbortSignal) => ({ apiKey: id === 'demo' ? 'demo' : getApiKey(id), model, signal })
+  // ИИ отвечает на языке интерфейса (ключи JSON не меняются).
+  const hint = prefs.lang === 'en' ? '\n(Write name, dishName, comment and question in English.)' : ''
   const limit = () => {
     if (id !== 'demo') aiLimiter.take()
   }
@@ -123,22 +126,22 @@ export function useAi() {
     /** Разрешено ли отправлять фото этому провайдеру (спрашиваем один раз). */
     photoConsent: id === 'demo' || prefs.photoConsent[id] === true,
     async recognize(image: AiImage, caption: string, signal?: AbortSignal): Promise<AiResult> {
-      const k = `photo|${id}|${model}|${hashStr(image.base64)}|${hashStr(caption.trim())}`
+      const k = `photo|${id}|${model}|${prefs.lang}|${hashStr(image.base64)}|${hashStr(caption.trim())}`
       return cached(k, async () => {
         limit()
-        return info.provider.recognize(image, caption, opts(signal))
+        return info.provider.recognize(image, caption + hint, opts(signal))
       })
     },
     async recognizeText(text: string, signal?: AbortSignal): Promise<AiResult> {
-      const k = `text|${id}|${model}|${hashStr(text.trim().toLowerCase())}`
+      const k = `text|${id}|${model}|${prefs.lang}|${hashStr(text.trim().toLowerCase())}`
       return cached(k, async () => {
         limit()
-        return info.provider.recognizeText(text, opts(signal))
+        return info.provider.recognizeText(text + hint, opts(signal))
       })
     },
     async scoreDay(input: DayScoreInput, signal?: AbortSignal): Promise<DayScoreResult> {
       limit()
-      return info.provider.scoreDay(input, opts(signal))
+      return info.provider.scoreDay({ ...input, lang: prefs.lang }, opts(signal))
     },
     async check(): Promise<void> {
       return info.provider.check(opts())

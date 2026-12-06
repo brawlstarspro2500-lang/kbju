@@ -1,5 +1,6 @@
 // Google Gemini API (бесплатный тариф). Запрос идёт прямо из браузера на сервер Google.
 // Ключ передаётся только в заголовке x-goog-api-key — не в адресе, не в логах.
+import { tr } from '../i18n'
 import { parseFoodJson } from './parse'
 import { askAssistant, type GeminiContent } from './assistant'
 import { parseScore, scorePrompt, SCORE_SCHEMA, SCORE_SYSTEM, type DayScoreInput } from './score'
@@ -78,28 +79,28 @@ export function mapGeminiError(status: number, body: GeminiError | null): AiErro
   const msg = (e?.message ?? '').toLowerCase()
 
   if (reasons.includes('API_KEY_INVALID') || status === 401 || msg.includes('api key not valid'))
-    return new AiError('bad_key', 'Неверный ключ. Проверьте, что скопировали его полностью, или создайте новый в Google AI Studio.')
+    return new AiError('bad_key', tr("Неверный ключ. Проверьте, что скопировали его полностью, или создайте новый в Google AI Studio."))
   if (msg.includes('leaked'))
-    return new AiError('bad_key', 'Google заблокировал этот ключ как утёкший. Удалите его и создайте новый в Google AI Studio.')
+    return new AiError('bad_key', tr("Google заблокировал этот ключ как утёкший. Удалите его и создайте новый в Google AI Studio."))
   if (status === 429)
     return new AiError(
       'quota',
-      'Лимит бесплатных запросов исчерпан. Подождите минуту и попробуйте снова. Если не помогает — закончился дневной лимит: он обновляется около 9:00 по нидерландскому времени.',
+      tr("Лимит бесплатных запросов исчерпан. Подождите минуту и попробуйте снова. Если не помогает — закончился дневной лимит: он обновляется около 9:00 по нидерландскому времени."),
     )
   if (status === 403)
     return new AiError(
       'forbidden',
-      'Google не разрешает этому ключу распознавание. Проверьте ключ в Google AI Studio (иногда нужно подтвердить аккаунт) или создайте новый.',
+      tr("Google не разрешает этому ключу распознавание. Проверьте ключ в Google AI Studio (иногда нужно подтвердить аккаунт) или создайте новый."),
     )
   if (status === 404)
-    return new AiError('model_not_found', 'Модель с таким названием не найдена. Проверьте название модели в Настройках → Распознавание по фото.')
+    return new AiError('model_not_found', tr("Модель с таким названием не найдена. Проверьте название модели в Настройках → Распознавание по фото."))
   if (status === 400 && (msg.includes('location') || msg.includes('region') || msg.includes('country')))
-    return new AiError('forbidden', 'Google сообщает, что сервис недоступен в вашем регионе для этого ключа.')
+    return new AiError('forbidden', tr("Google сообщает, что сервис недоступен в вашем регионе для этого ключа."))
   if (status === 400 && e?.status === 'FAILED_PRECONDITION')
-    return new AiError('forbidden', 'Google отклонил запрос: для этого ключа не выполнено условие (например, бесплатный тариф недоступен). Проверьте ключ в Google AI Studio.')
+    return new AiError('forbidden', tr("Google отклонил запрос: для этого ключа не выполнено условие (например, бесплатный тариф недоступен). Проверьте ключ в Google AI Studio."))
   if (status >= 500)
-    return new AiError('server', 'Сервер Google временно не отвечает. Попробуйте через минуту.')
-  return new AiError('bad_request', `Google отклонил запрос (код ${status}). Попробуйте ещё раз.`)
+    return new AiError('server', tr("Сервер Google временно не отвечает. Попробуйте через минуту."))
+  return new AiError('bad_request', tr('Google отклонил запрос (код {c}). Попробуйте ещё раз.', { c: status }))
 }
 
 /** Достаёт текст ответа, пропуская «мысли» модели, и проверяет причины блокировки. */
@@ -109,17 +110,17 @@ export function extractText(body: unknown): string {
     candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[]
   }
   if (b.promptFeedback?.blockReason)
-    throw new AiError('blocked', 'Google отказался обрабатывать это фото. Попробуйте другое фото еды.')
+    throw new AiError('blocked', tr("Google отказался обрабатывать это фото. Попробуйте другое фото еды."))
   const c = b.candidates?.[0]
-  if (!c) throw new AiError('bad_response', 'ИИ не прислал ответ. Попробуйте ещё раз.')
+  if (!c) throw new AiError('bad_response', tr("ИИ не прислал ответ. Попробуйте ещё раз."))
   const text = (c.content?.parts ?? [])
     .filter((p) => !p.thought && typeof p.text === 'string')
     .map((p) => p.text)
     .join('')
-  if (c.finishReason === 'MAX_TOKENS') throw new AiError('truncated', 'Ответ ИИ оборвался на середине. Попробуйте ещё раз или сфотографируйте меньше блюд за раз.')
+  if (c.finishReason === 'MAX_TOKENS') throw new AiError('truncated', tr("Ответ ИИ оборвался на середине. Попробуйте ещё раз или сфотографируйте меньше блюд за раз."))
   if (c.finishReason && !['STOP', 'FINISH_REASON_UNSPECIFIED'].includes(c.finishReason) && !text)
-    throw new AiError('blocked', 'Google не стал отвечать на это фото. Попробуйте другое фото еды.')
-  if (!text.trim()) throw new AiError('bad_response', 'ИИ прислал пустой ответ. Попробуйте ещё раз.')
+    throw new AiError('blocked', tr("Google не стал отвечать на это фото. Попробуйте другое фото еды."))
+  if (!text.trim()) throw new AiError('bad_response', tr("ИИ прислал пустой ответ. Попробуйте ещё раз."))
   return text
 }
 
@@ -129,16 +130,16 @@ export function parseJsonText(text: string): unknown {
   try {
     return JSON.parse(t)
   } catch {
-    throw new AiError('bad_response', 'ИИ прислал ответ в непонятном виде. Попробуйте ещё раз.')
+    throw new AiError('bad_response', tr("ИИ прислал ответ в непонятном виде. Попробуйте ещё раз."))
   }
 }
 
 /** Один запрос к Gemini с понятными ошибками. Используется и помощником. */
 export async function call(opts: AiCallOptions, body: unknown): Promise<unknown> {
   const fetchFn = opts.fetchFn ?? fetch
-  if (!opts.apiKey) throw new AiError('no_key', 'Сначала добавьте ключ Gemini: Настройки → Распознавание по фото.')
+  if (!opts.apiKey) throw new AiError('no_key', tr("Сначала добавьте ключ Gemini: Настройки → Распознавание по фото."))
   if (typeof navigator !== 'undefined' && navigator.onLine === false)
-    throw new AiError('offline', 'Нет интернета. Распознавание по фото работает только онлайн.')
+    throw new AiError('offline', tr("Нет интернета. Распознавание по фото работает только онлайн."))
 
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort('timeout'), TIMEOUT_MS)
@@ -155,13 +156,13 @@ export async function call(opts: AiCallOptions, body: unknown): Promise<unknown>
       })
     } catch (e) {
       if (ctrl.signal.aborted) {
-        if (ctrl.signal.reason === 'cancel') throw new AiError('network', 'Запрос отменён.')
-        throw new AiError('timeout', 'Google не ответил за 45 секунд. Проверьте интернет и попробуйте ещё раз.')
+        if (ctrl.signal.reason === 'cancel') throw new AiError('network', tr("Запрос отменён."))
+        throw new AiError('timeout', tr("Google не ответил за 45 секунд. Проверьте интернет и попробуйте ещё раз."))
       }
       if (typeof navigator !== 'undefined' && navigator.onLine === false)
-        throw new AiError('offline', 'Нет интернета. Распознавание по фото работает только онлайн.')
+        throw new AiError('offline', tr("Нет интернета. Распознавание по фото работает только онлайн."))
       void e
-      throw new AiError('network', 'Не удалось связаться с Google. Проверьте интернет и попробуйте ещё раз.')
+      throw new AiError('network', tr("Не удалось связаться с Google. Проверьте интернет и попробуйте ещё раз."))
     }
     let json: unknown = null
     try {
@@ -201,7 +202,7 @@ export const gemini: AiProvider = {
 
   async recognizeText(text: string, opts: AiCallOptions) {
     const t = text.trim().slice(0, 1000)
-    if (!t) throw new AiError('no_food', 'Напишите, что вы съели.')
+    if (!t) throw new AiError('no_food', tr("Напишите, что вы съели."))
     const json = await call(opts, {
       systemInstruction: { parts: [{ text: SYSTEM_TEXT }] },
       contents: [{ role: 'user', parts: [{ text: t }] }],
@@ -235,6 +236,6 @@ export const gemini: AiProvider = {
       generationConfig: { maxOutputTokens: 16, temperature: 0 },
     })
     const c = (json as { candidates?: unknown[] })?.candidates
-    if (!Array.isArray(c)) throw new AiError('bad_response', 'Google ответил, но не так, как ожидалось. Попробуйте ещё раз.')
+    if (!Array.isArray(c)) throw new AiError('bad_response', tr("Google ответил, но не так, как ожидалось. Попробуйте ещё раз."))
   },
 }

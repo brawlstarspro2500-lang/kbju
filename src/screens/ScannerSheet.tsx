@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import Sheet from '../components/Sheet'
 import { Section } from '../components/ui'
@@ -47,12 +48,12 @@ export default function ScannerSheet({ onClose, onCode }: { onClose: () => void;
         const name = (e as Error).name
         setCamError(
           name === 'NotAllowedError' || name === 'SecurityError'
-            ? 'Нет доступа к камере. Разрешите его: Настройки iPhone → Конфиденциальность → Камера (или Настройки → Safari → Камера → «Разрешить»), затем откройте сканер снова.'
+            ? tr("Нет доступа к камере. Разрешите его: Настройки iPhone → Конфиденциальность → Камера (или Настройки → Safari → Камера → «Разрешить»), затем откройте сканер снова.")
             : name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'NoMediaDevices'
-              ? 'Камера не найдена. Введите цифры штрихкода вручную.'
+              ? tr("Камера не найдена. Введите цифры штрихкода вручную.")
               : name === 'NotReadableError'
-                ? 'Камера занята другим приложением. Закройте его и попробуйте снова.'
-                : 'Не удалось включить камеру. Введите цифры штрихкода вручную.',
+                ? tr("Камера занята другим приложением. Закройте его и попробуйте снова.")
+                : tr("Не удалось включить камеру. Введите цифры штрихкода вручную."),
         )
       } finally {
         if (!cancelled) setStarting(false)
@@ -66,23 +67,23 @@ export default function ScannerSheet({ onClose, onCode }: { onClose: () => void;
 
   function submitManual() {
     const code = cleanBarcode(manual)
-    if (!isValidBarcode(code)) return setManualError('Проверьте цифры: штрихкод из 8 или 13 цифр, последняя — контрольная.')
+    if (!isValidBarcode(code)) return setManualError(tr("Проверьте цифры: штрихкод из 8 или 13 цифр, последняя — контрольная."))
     doneRef.current = true
     onCodeRef.current(code)
   }
 
   return (
-    <Sheet title="Штрихкод" onClose={onClose}>
+    <Sheet title={tr("Штрихкод")} onClose={onClose}>
       {!camError ? (
         <div className="scanner">
           <video ref={videoRef} playsInline muted autoPlay className="scanner-video" />
           <div className="scanner-frame" aria-hidden />
-          <p className="scanner-hint">{starting ? 'Включаем камеру…' : 'Наведите камеру на штрихкод'}</p>
+          <p className="scanner-hint">{starting ? tr("Включаем камеру…") : tr("Наведите камеру на штрихкод")}</p>
         </div>
       ) : (
         <div className="card notice">{camError}</div>
       )}
-      <Section title="Или введите цифры" footer="Цифры напечатаны под полосками штрихкода.">
+      <Section title={tr("Или введите цифры")} footer={tr("Цифры напечатаны под полосками штрихкода.")}>
         <label className="row">
           <input
             className="row-input text"
@@ -97,7 +98,7 @@ export default function ScannerSheet({ onClose, onCode }: { onClose: () => void;
             }}
           />
           <button className="link strong" onClick={submitManual}>
-            Найти
+            {tr("Найти")}
           </button>
         </label>
       </Section>

@@ -13,6 +13,7 @@ import { withTransition } from './design/motion'
 import { haptic, setHapticsEnabled } from './design/haptics'
 import { todayStr } from './lib/date'
 import { useToday } from './lib/useToday'
+import { currentLang, switchLang } from './i18n'
 
 const THEME_COLOR: Record<string, string> = { light: '#f3f5f8', dark: '#0a0c11', amoled: '#000000' }
 
@@ -30,6 +31,7 @@ export default function App() {
   }
   const theme = useSetting('theme')
   const prefs = usePrefs()
+  const prefsLoaded = useSetting('prefs') !== undefined
   // Чат живёт, пока открыто приложение (переключение вкладок его не стирает), но не сохраняется.
   const [chat, setChat] = useState<ChatState>(EMPTY_CHAT)
 
@@ -58,8 +60,10 @@ export default function App() {
       /* ничего */
     }
     setHapticsEnabled(prefs.haptics)
+    // Язык хранится и в настройках (переносится копией), и для быстрого старта — в localStorage.
+    if (prefsLoaded && prefs.lang !== currentLang()) switchLang(prefs.lang)
     document.documentElement.lang = prefs.lang
-  }, [prefs.motion, prefs.haptics, prefs.lang])
+  }, [prefs.motion, prefs.haptics, prefs.lang, prefsLoaded])
 
   useEffect(() => {
     window.scrollTo(0, 0)

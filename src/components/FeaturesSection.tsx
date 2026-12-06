@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, setSetting, type Features } from '../db/db'
 import { mergeFeatures } from '../db/repo'
@@ -18,12 +19,12 @@ export default function FeaturesSection() {
 
   return (
     <>
-      <Section title="Дополнительно" footer="Карточка воды появится на экране «Сегодня» только когда учёт включён.">
-        <Toggle label="Учёт воды" checked={f.water} onChange={(v) => save({ water: v })} />
+      <Section title={tr("Дополнительно")} footer={tr("Карточка воды появится на экране «Сегодня» только когда учёт включён.")}>
+        <Toggle label={tr("Учёт воды")} checked={f.water} onChange={(v) => save({ water: v })} />
         {f.water && (
           <NumberRow
-            label="Цель в день"
-            unit="мл"
+            label={tr("Цель в день")}
+            unit={tr("мл")}
             value={goal ?? String(f.waterGoalMl)}
             onChange={(v) => {
               setGoal(v)
@@ -34,12 +35,12 @@ export default function FeaturesSection() {
         )}
       </Section>
       <Section
-        title="Напоминания"
-        footer="Напоминания показываются внутри приложения, когда вы его открываете. Присылать уведомления на заблокированный экран iPhone разрешает только сайтам со своим сервером — у этого приложения сервера нет."
+        title={tr("Напоминания")}
+        footer={tr("Напоминания показываются внутри приложения, когда вы его открываете. Присылать уведомления на заблокированный экран iPhone разрешает только сайтам со своим сервером — у этого приложения сервера нет.")}
       >
-        <Toggle label="Записать еду" checked={f.reminders.meals} onChange={(v) => save({ reminders: { ...f.reminders, meals: v } })} />
+        <Toggle label={tr("Записать еду")} checked={f.reminders.meals} onChange={(v) => save({ reminders: { ...f.reminders, meals: v } })} />
         <Toggle
-          label="Выпить воды"
+          label={tr("Выпить воды")}
           checked={f.reminders.water && f.water}
           onChange={(v) => save({ reminders: { ...f.reminders, water: v }, ...(v ? { water: true } : {}) })}
         />

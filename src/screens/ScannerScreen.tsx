@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { per100Of } from '../lib/food'
 import { useRef, useState } from 'react'
 import type { Food, MealType } from '../db/db'
@@ -30,7 +31,7 @@ export default function ScannerScreen({ openAssistant }: { openAssistant: () => 
 
   return (
     <>
-      <header className="large-title">Сканер</header>
+      <header className="large-title">{tr("Сканер")}</header>
       <div className="row flat">
         <Segmented<MealType> value={meal} onChange={setMeal} options={MEALS.map((m) => ({ value: m.id, label: m.label }))} />
       </div>
@@ -40,22 +41,22 @@ export default function ScannerScreen({ openAssistant }: { openAssistant: () => 
 
       <button className="scan-hero" onClick={() => (key ? cameraRef.current?.click() : setPhoto({}))}>
         <span className="scan-hero-icon">📷</span>
-        <span className="scan-hero-title">Сфотографировать еду</span>
-        <span className="scan-hero-sub">ИИ определит блюдо, вес и КБЖУ — вы проверите</span>
+        <span className="scan-hero-title">{tr("Сфотографировать еду")}</span>
+        <span className="scan-hero-sub">{tr("ИИ определит блюдо, вес и КБЖУ — вы проверите")}</span>
       </button>
 
       <div className="scan-grid">
         <button className="scan-tile" onClick={() => (key ? galleryRef.current?.click() : setPhoto({}))}>
-          <span>🖼</span>Из галереи
+          <span>🖼</span>{tr("Из галереи")}
         </button>
         <button className="scan-tile" onClick={() => setScan(true)}>
-          <span>▥</span>Штрихкод
+          <span>▥</span>{tr("Штрихкод")}
         </button>
         <button className="scan-tile" onClick={() => setText(true)}>
-          <span>✍️</span>Текстом
+          <span>✍️</span>{tr("Текстом")}
         </button>
         <button className="scan-tile" onClick={openAssistant}>
-          <span>💬</span>Помощник
+          <span>💬</span>{tr("Помощник")}
         </button>
       </div>
 
@@ -64,7 +65,7 @@ export default function ScannerScreen({ openAssistant }: { openAssistant: () => 
       {scan && <BarcodeFlow onClose={() => setScan(false)} onFood={setFood} />}
       {food && (
         <PortionSheet
-          title="Порция"
+          title={tr("Порция")}
           name={food.name}
           per100={food}
           meal={meal}

@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db } from '../db/db'
@@ -23,9 +24,9 @@ export default function WaterCard({ date, goalMl }: { date: string; goalMl: numb
   return (
     <div className="card water">
       <div className="water-head">
-        <b>💧 Вода</b>
+        <b>{tr("💧 Вода")}</b>
         <span className="muted">
-          {fmt(total)} из {fmt(goalMl)} мл
+          {fmt(total)} {tr("из")} {fmt(goalMl)} {tr("мл")}
         </span>
       </div>
       <div className="bar">
@@ -34,12 +35,12 @@ export default function WaterCard({ date, goalMl }: { date: string; goalMl: numb
       <div className="water-actions">
         {[250, 500].map((ml) => (
           <button key={ml} className="chip" disabled={busy} onClick={() => run(() => addWater(date, ml))}>
-            +{ml} мл
+            +{ml} {tr("мл")}
           </button>
         ))}
         {list.length > 0 && (
           <button className="link small" disabled={busy} onClick={() => run(() => undoLastWater(date))}>
-            Отменить последнее
+            {tr("Отменить последнее")}
           </button>
         )}
       </div>

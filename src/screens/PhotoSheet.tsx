@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { AiError, type AiResult } from '../ai'
 import { useAi } from '../ai/registry'
@@ -50,7 +51,7 @@ export default function PhotoSheet({
     try {
       setPhoto(await shrinkPhoto(f))
     } catch {
-      setError('Не удалось открыть фото. Попробуйте другое (JPEG, PNG или HEIC).')
+      setError(tr("Не удалось открыть фото. Попробуйте другое (JPEG, PNG или HEIC)."))
     }
   }
 
@@ -67,7 +68,7 @@ export default function PhotoSheet({
       haptic('success')
       setResult(r)
     } catch (e) {
-      if (!ctrl.signal.aborted) setError(e instanceof AiError ? e.message : 'Что-то пошло не так. Попробуйте ещё раз.')
+      if (!ctrl.signal.aborted) setError(e instanceof AiError ? e.message : tr("Что-то пошло не так. Попробуйте ещё раз."))
     } finally {
       setBusy(false)
       abortRef.current = null
@@ -80,11 +81,11 @@ export default function PhotoSheet({
   }
 
   return (
-    <Sheet title={`Фото · ${MEAL_LABEL[meal]}`} onClose={cancel}>
+    <Sheet title={`${tr('Фото')} · ${MEAL_LABEL[meal]}`} onClose={cancel}>
       {!ai.ready && (
         <div className="card notice warn">
-          Чтобы распознавать еду по фото, выберите ИИ и добавьте ключ: <b>Настройки → ИИ</b> (Gemini — бесплатно). Или включите «Демо», чтобы
-          посмотреть, как это работает.
+          {tr('Чтобы распознавать еду по фото, выберите ИИ и добавьте ключ:')} <b>{tr("Настройки → ИИ")}</b> {tr("(Gemini — бесплатно). Или включите «Демо», чтобы")}
+          {tr("посмотреть, как это работает.")}
         </div>
       )}
 
@@ -93,7 +94,7 @@ export default function PhotoSheet({
 
       {photo ? (
         <div className={'photo-preview' + (busy ? ' scanning' : '')}>
-          <img src={photo.previewUrl} alt="Фото еды" />
+          <img src={photo.previewUrl} alt={tr("Фото еды")} />
           {busy && (
             <div className="scan-overlay" aria-hidden>
               <div className="scan-grid-lines" />
@@ -106,13 +107,13 @@ export default function PhotoSheet({
           )}
         </div>
       ) : (
-        <div className="photo-empty muted">Сфотографируйте тарелку сверху, целиком</div>
+        <div className="photo-empty muted">{tr("Сфотографируйте тарелку сверху, целиком")}</div>
       )}
 
       {busy ? (
         <div className="card">
           <div className="scan-status">
-            <span className="pulse-dot" /> {ai.info.title} анализирует фото…
+            <span className="pulse-dot" /> {ai.info.title} {tr("анализирует фото…")}
           </div>
           <Shimmer lines={3} />
         </div>
@@ -120,25 +121,25 @@ export default function PhotoSheet({
         <>
           <div className="btn-row">
             <button className="btn secondary" onClick={() => cameraRef.current?.click()}>
-              📷 {photo ? 'Переснять' : 'Камера'}
+              📷 {photo ? tr("Переснять") : tr("Камера")}
             </button>
             <button className="btn secondary" onClick={() => galleryRef.current?.click()}>
-              🖼 Галерея
+              {tr("🖼 Галерея")}
             </button>
           </div>
           <section className="section">
-            <h2 className="section-title">Подпись (необязательно)</h2>
+            <h2 className="section-title">{tr("Подпись (необязательно)")}</h2>
             <div className="group">
               <textarea
                 className="caption"
                 rows={2}
                 maxLength={500}
-                placeholder="Например: гречка 200 г, жарено на масле"
+                placeholder={tr("Например: гречка 200 г, жарено на масле")}
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
               />
             </div>
-            <p className="section-footer">Вес и способ приготовления из подписи ИИ учтёт в первую очередь — так точнее.</p>
+            <p className="section-footer">{tr("Вес и способ приготовления из подписи ИИ учтёт в первую очередь — так точнее.")}</p>
           </section>
         </>
       )}
@@ -148,14 +149,14 @@ export default function PhotoSheet({
       <div className="actions">
         {busy ? (
           <button className="btn wide danger-plain" onClick={() => abortRef.current?.abort()}>
-            Отменить
+            {tr("Отменить")}
           </button>
         ) : (
           <button className="btn wide scan-cta" onClick={() => recognize()} disabled={!photo || !ai.ready}>
-            {ai.id === 'demo' ? 'Распознать (демо)' : 'Распознать'}
+            {ai.id === 'demo' ? tr("Распознать (демо)") : tr("Распознать")}
           </button>
         )}
-        <p className="muted center small">Результат — приблизительная оценка ИИ, не точное измерение. Вы проверите его перед записью.</p>
+        <p className="muted center small">{tr("Результат — приблизительная оценка ИИ, не точное измерение. Вы проверите его перед записью.")}</p>
       </div>
 
       {consent && (

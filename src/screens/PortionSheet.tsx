@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useState } from 'react'
 import type { MealType } from '../db/db'
 import { MEALS } from '../db/repo'
@@ -19,8 +20,8 @@ export default function PortionSheet({
   onClose,
   onSave,
   onDelete,
-  saveLabel = 'Добавить',
-  deleteLabel = 'Удалить из дневника',
+  saveLabel = tr("Добавить"),
+  deleteLabel = tr("Удалить из дневника"),
 }: {
   title: string
   name: string
@@ -48,7 +49,7 @@ export default function PortionSheet({
       await onSave(g!, mealSel)
       onClose()
     } catch {
-      setError('Не удалось сохранить. Попробуйте ещё раз.')
+      setError(tr("Не удалось сохранить. Попробуйте ещё раз."))
     }
   }
 
@@ -56,34 +57,34 @@ export default function PortionSheet({
     <Sheet title={title} onClose={onClose} action={{ label: saveLabel, onClick: save }}>
       <div className="portion-name">
         {name}
-        {approx && <span className="badge">примерно</span>}
+        {approx && <span className="badge">{tr("примерно")}</span>}
       </div>
       <p className="muted center small">
-        На 100 г: {pre}
-        {fmt(per100.kcal)} ккал · Б {fmt(per100.protein, 1)} · Ж {fmt(per100.fat, 1)} · У {fmt(per100.carbs, 1)}
+        {tr('На 100 г')}: {pre}
+        {fmt(per100.kcal)} {tr("ккал · Б")} {fmt(per100.protein, 1)} {tr("· Ж")} {fmt(per100.fat, 1)} {tr("· У")} {fmt(per100.carbs, 1)}
       </p>
       <Section>
-        <NumberRow label="Вес порции" value={grams} onChange={(v) => { setGrams(v); setError(null) }} unit="г" placeholder="100" />
+        <NumberRow label={tr("Вес порции")} value={grams} onChange={(v) => { setGrams(v); setError(null) }} unit={tr("г")} placeholder="100" />
       </Section>
       <div className="chips">
         {QUICK.map((q) => (
           <button key={q} className="chip" onClick={() => { setGrams(String(q)); setError(null) }}>
-            {q} г
+            {q} {tr("г")}
           </button>
         ))}
       </div>
       <div className="card portion-total">
         <div className="portion-kcal">
           {pre}
-          {fmt(m.kcal)} <span className="muted">ккал</span>
+          {fmt(m.kcal)} <span className="muted">{tr("ккал")}</span>
         </div>
         <div className="portion-macros">
-          <span>Б {fmt(m.protein, 1)} г</span>
-          <span>Ж {fmt(m.fat, 1)} г</span>
-          <span>У {fmt(m.carbs, 1)} г</span>
+          <span>{tr("Б")} {fmt(m.protein, 1)} {tr("г")}</span>
+          <span>{tr("Ж")} {fmt(m.fat, 1)} {tr("г")}</span>
+          <span>{tr("У")} {fmt(m.carbs, 1)} {tr("г")}</span>
         </div>
       </div>
-      {meal && (<Section title="Приём пищи">
+      {meal && (<Section title={tr("Приём пищи")}>
         <div className="row">
           <Segmented<MealType> value={mealSel} onChange={setMealSel} options={MEALS.map((x) => ({ value: x.id, label: x.label }))} />
         </div>

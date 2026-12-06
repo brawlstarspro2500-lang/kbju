@@ -1,5 +1,6 @@
 // Anthropic Claude (платный, ключ пользователя). Вызов из браузера через официальный SDK.
 // Библиотека загружается только при первом обращении — основное приложение остаётся лёгким.
+import { tr } from '../i18n'
 import type Anthropic from '@anthropic-ai/sdk'
 import type { AssistantConfig, AssistantTools, AssistantTurn } from './assistant'
 import { assistantSystem, MAX_TOOL_ROUNDS, runTool, toolDefs } from './assistant'
@@ -22,8 +23,8 @@ const MODERN = /^claude-(opus-5|sonnet-5-5|fable-5|haiku-5-5)/
 const FALLBACK_OK = /^claude-(opus-5|sonnet-5-5|fable-5)/
 
 async function client(opts: AiCallOptions) {
-  if (!opts.apiKey) throw new AiError('no_key', 'Добавьте ключ Claude: Настройки → ИИ.')
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new AiError('offline', 'Нет интернета. ИИ работает только онлайн.')
+  if (!opts.apiKey) throw new AiError('no_key', tr("Добавьте ключ Claude: Настройки → ИИ."))
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new AiError('offline', tr("Нет интернета. ИИ работает только онлайн."))
   const m = await load()
   // dangerouslyAllowBrowser: приложение личное, ключ вводит сам пользователь и он хранится только на его телефоне.
   return {
@@ -35,17 +36,17 @@ async function client(opts: AiCallOptions) {
 /** Ошибки SDK → понятные сообщения (сначала самые конкретные). */
 function mapError(m: SDK, e: unknown): AiError {
   if (e instanceof AiError) return e
-  if (e instanceof m.APIUserAbortError) return new AiError('network', 'Запрос отменён.')
-  if (e instanceof m.AuthenticationError) return new AiError('bad_key', 'Неверный ключ Claude. Проверьте его в Claude Console или создайте новый.')
-  if (e instanceof m.PermissionDeniedError) return new AiError('forbidden', 'У ключа нет доступа к этой модели Claude.')
-  if (e instanceof m.NotFoundError) return new AiError('model_not_found', 'Модель Claude с таким названием не найдена. Проверьте её в Настройках → ИИ.')
-  if (e instanceof m.RateLimitError) return new AiError('quota', 'Лимит запросов Claude исчерпан. Подождите минуту.')
-  if (e instanceof m.PaymentRequiredError) return new AiError('quota', 'На счёте Claude закончились средства или достигнут лимит трат.')
-  if (e instanceof m.BadRequestError) return new AiError('bad_request', 'Claude отклонил запрос. Проверьте название модели в Настройках → ИИ.')
-  if (e instanceof m.APIConnectionTimeoutError) return new AiError('timeout', 'Claude не ответил вовремя. Попробуйте ещё раз.')
-  if (e instanceof m.APIConnectionError) return new AiError('network', 'Не удалось связаться с Claude. Проверьте интернет.')
-  if (e instanceof m.APIError) return new AiError('server', 'Сервер Claude временно не отвечает. Попробуйте позже.')
-  return new AiError('network', 'Не удалось связаться с Claude.')
+  if (e instanceof m.APIUserAbortError) return new AiError('network', tr("Запрос отменён."))
+  if (e instanceof m.AuthenticationError) return new AiError('bad_key', tr("Неверный ключ Claude. Проверьте его в Claude Console или создайте новый."))
+  if (e instanceof m.PermissionDeniedError) return new AiError('forbidden', tr("У ключа нет доступа к этой модели Claude."))
+  if (e instanceof m.NotFoundError) return new AiError('model_not_found', tr("Модель Claude с таким названием не найдена. Проверьте её в Настройках → ИИ."))
+  if (e instanceof m.RateLimitError) return new AiError('quota', tr("Лимит запросов Claude исчерпан. Подождите минуту."))
+  if (e instanceof m.PaymentRequiredError) return new AiError('quota', tr("На счёте Claude закончились средства или достигнут лимит трат."))
+  if (e instanceof m.BadRequestError) return new AiError('bad_request', tr("Claude отклонил запрос. Проверьте название модели в Настройках → ИИ."))
+  if (e instanceof m.APIConnectionTimeoutError) return new AiError('timeout', tr("Claude не ответил вовремя. Попробуйте ещё раз."))
+  if (e instanceof m.APIConnectionError) return new AiError('network', tr("Не удалось связаться с Claude. Проверьте интернет."))
+  if (e instanceof m.APIError) return new AiError('server', tr("Сервер Claude временно не отвечает. Попробуйте позже."))
+  return new AiError('network', tr("Не удалось связаться с Claude."))
 }
 
 function extras(model: string, effort: 'low' | 'medium') {
@@ -71,10 +72,10 @@ async function jsonCall(opts: AiCallOptions, system: string, content: Anthropic.
       },
       { signal: opts.signal },
     )
-    if (res.stop_reason === 'refusal') throw new AiError('blocked', 'Claude отказался обрабатывать этот запрос. Попробуйте другое фото или описание.')
-    if (res.stop_reason === 'max_tokens') throw new AiError('truncated', 'Ответ оборвался. Попробуйте ещё раз.')
+    if (res.stop_reason === 'refusal') throw new AiError('blocked', tr("Claude отказался обрабатывать этот запрос. Попробуйте другое фото или описание."))
+    if (res.stop_reason === 'max_tokens') throw new AiError('truncated', tr("Ответ оборвался. Попробуйте ещё раз."))
     const text = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('')
-    if (!text.trim()) throw new AiError('bad_response', 'Claude прислал пустой ответ. Попробуйте ещё раз.')
+    if (!text.trim()) throw new AiError('bad_response', tr("Claude прислал пустой ответ. Попробуйте ещё раз."))
     return parseJsonText(text)
   } catch (e) {
     throw mapError(m, e)
@@ -101,7 +102,7 @@ export const claude: AiProvider = {
 
   async recognizeText(text: string, opts: AiCallOptions) {
     const t = text.trim().slice(0, 1000)
-    if (!t) throw new AiError('no_food', 'Напишите, что вы съели.')
+    if (!t) throw new AiError('no_food', tr("Напишите, что вы съели."))
     return parseFoodJson(await jsonCall(opts, TEXT_SYSTEM, [{ type: 'text', text: t }], FOOD_SCHEMA))
   },
 
@@ -112,7 +113,7 @@ export const claude: AiProvider = {
   async check(opts: AiCallOptions) {
     const { m, c } = await client(opts)
     try {
-      await c.messages.create({ model: opts.model, max_tokens: 16, messages: [{ role: 'user', content: 'Ответь одним словом: ок' }] }, { signal: opts.signal })
+      await c.messages.create({ model: opts.model, max_tokens: 16, messages: [{ role: 'user', content: tr("Ответь одним словом: ок") }] }, { signal: opts.signal })
     } catch (e) {
       throw mapError(m, e)
     }
@@ -141,13 +142,13 @@ export const claude: AiProvider = {
           { signal: opts.signal },
         )
         requests++
-        if (res.stop_reason === 'refusal') throw new AiError('blocked', 'Claude отказался отвечать на это сообщение.')
+        if (res.stop_reason === 'refusal') throw new AiError('blocked', tr("Claude отказался отвечать на это сообщение."))
         // Ответ модели сохраняем целиком (в т.ч. блоки мышления) — так требует API.
         messages.push({ role: 'assistant', content: res.content })
         const uses = res.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === 'tool_use')
         if (uses.length === 0 || last) {
           const reply = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('').trim()
-          return { reply: reply || 'Готово.', history: messages, requests }
+          return { reply: reply || tr("Готово."), history: messages, requests }
         }
         const results: Anthropic.Beta.BetaToolResultBlockParam[] = []
         for (const u of uses) {
@@ -159,6 +160,6 @@ export const claude: AiProvider = {
     } catch (e) {
       throw mapError(m, e)
     }
-    throw new AiError('bad_response', 'Помощник не смог закончить ответ.')
+    throw new AiError('bad_response', tr("Помощник не смог закончить ответ."))
   },
 }

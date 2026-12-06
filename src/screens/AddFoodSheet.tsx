@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { per100Of } from '../lib/food'
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -43,42 +44,42 @@ export default function AddFoodSheet({ date, meal, onClose }: { date: string; me
   }, [foods, dishes, query, filter])
 
   const emptyText = query.trim()
-    ? 'Ничего не нашлось. Добавьте новый продукт.'
+    ? tr("Ничего не нашлось. Добавьте новый продукт.")
     : filter === 'recent'
-      ? 'Здесь появятся продукты и блюда, которые вы недавно ели.'
+      ? tr("Здесь появятся продукты и блюда, которые вы недавно ели.")
       : filter === 'favorite'
-        ? 'Нажмите ☆, чтобы добавить в избранное.'
-        : 'Продуктов пока нет. Добавьте первый.'
+        ? tr("Нажмите ☆, чтобы добавить в избранное.")
+        : tr("Продуктов пока нет. Добавьте первый.")
 
   return (
     <Sheet title={MEAL_LABEL[meal]} onClose={onClose}>
-      <SearchField value={query} onChange={setQuery} placeholder="Найти продукт или блюдо" />
+      <SearchField value={query} onChange={setQuery} placeholder={tr("Найти продукт или блюдо")} />
       {!query.trim() && (
         <div className="row flat">
           <Segmented<Filter>
             value={filter}
             onChange={setFilter}
             options={[
-              { value: 'recent', label: 'Недавние' },
-              { value: 'favorite', label: 'Избранное' },
-              { value: 'all', label: 'Все' },
+              { value: 'recent', label: tr("Недавние") },
+              { value: 'favorite', label: tr("Избранное") },
+              { value: 'all', label: tr("Все") },
             ]}
           />
         </div>
       )}
       <div className="btn-row">
         <button className="btn secondary" onClick={() => setPhoto(true)}>
-          📷 Фото
+          {tr("📷 Фото")}
         </button>
         <button className="btn secondary" onClick={() => setScanning(true)}>
-          Штрихкод
+          {tr("Штрихкод")}
         </button>
         <button className="btn secondary" onClick={() => setCreating(true)}>
-          + Продукт
+          {tr("+ Продукт")}
         </button>
       </div>
       <button className="btn wide secondary" onClick={() => setTextAi(true)}>
-        ✍️ Описать текстом — ИИ посчитает КБЖУ
+        {tr("✍️ Описать текстом — ИИ посчитает КБЖУ")}
       </button>
       {foods && dishes && (
         <FoodList
@@ -91,7 +92,7 @@ export default function AddFoodSheet({ date, meal, onClose }: { date: string; me
 
       {picked && (
         <PortionSheet
-          title="Порция"
+          title={tr("Порция")}
           name={picked.name}
           per100={picked}
           meal={meal}

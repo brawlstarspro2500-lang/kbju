@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { per100Of } from '../lib/food'
 import { useState } from 'react'
 import type { Dish, DishIngredient } from '../db/db'
@@ -26,69 +27,69 @@ export default function DishFormSheet({ dish, onClose }: { dish?: Dish; onClose:
   const per100 = dishPer100(ings, cookedNum ?? undefined)
 
   async function save() {
-    if (!name.trim()) return setError('Введите название блюда')
-    if (ings.length === 0) return setError('Добавьте хотя бы один ингредиент')
+    if (!name.trim()) return setError(tr("Введите название блюда"))
+    if (ings.length === 0) return setError(tr("Добавьте хотя бы один ингредиент"))
     if (cooked.trim() && (cookedNum === null || cookedNum <= 0 || cookedNum > 50000))
-      return setError('Вес готового блюда — число больше нуля (или оставьте поле пустым)')
+      return setError(tr("Вес готового блюда — число больше нуля (или оставьте поле пустым)"))
     const data = { name, ingredients: ings, cookedWeight: cookedNum ?? undefined }
     try {
       if (dish) await updateDish(dish.id, data)
       else await createDish(data)
       onClose()
     } catch {
-      setError('Не удалось сохранить блюдо. Попробуйте ещё раз.')
+      setError(tr("Не удалось сохранить блюдо. Попробуйте ещё раз."))
     }
   }
 
   async function remove() {
     if (!dish) return
-    if (!confirm(`Удалить блюдо «${dish.name}»? Уже записанные в дневник порции останутся.`)) return
+    if (!confirm(tr('Удалить блюдо «{n}»? Уже записанные в дневник порции останутся.', { n: dish.name }))) return
     await deleteDish(dish.id)
     onClose()
   }
 
   return (
-    <Sheet title={dish ? 'Блюдо' : 'Новое блюдо'} onClose={onClose} action={{ label: 'Готово', onClick: save }}>
+    <Sheet title={dish ? tr("Блюдо") : tr("Новое блюдо")} onClose={onClose} action={{ label: tr("Готово"), onClick: save }}>
       <Section>
-        <TextRow label="Название" value={name} onChange={setName} placeholder="Например, плов" autoFocus={!dish} />
+        <TextRow label={tr("Название")} value={name} onChange={setName} placeholder={tr("Например, плов")} autoFocus={!dish} />
       </Section>
 
-      <Section title={`Ингредиенты${ings.length ? ` · ${fmt(raw)} г` : ''}`}>
+      <Section title={tr('Ингредиенты') + (ings.length ? ` · ${fmt(raw)} ${tr('г')}` : '')}>
         {ings.map((i, idx) => (
           <button key={idx} className="row item entry" onClick={() => setEditIdx(idx)}>
             <span className="item-main">
               <span className="item-name">{i.name}</span>
-              <span className="item-sub">{fmt(i.grams)} г</span>
+              <span className="item-sub">{fmt(i.grams)} {tr("г")}</span>
             </span>
             <span className="entry-kcal">{fmt(macrosFor(i.per100, i.grams).kcal)}</span>
           </button>
         ))}
         <div className="row">
           <button className="link add" onClick={() => setPicking(true)}>
-            + Добавить ингредиент
+            {tr("+ Добавить ингредиент")}
           </button>
         </div>
       </Section>
 
       <Section
-        title="Готовое блюдо"
-        footer="Взвесьте готовое блюдо без посуды. При варке вес растёт (крупа впитывает воду), при жарке и запекании — падает. Если не взвешивали, оставьте пустым — посчитаем по сумме ингредиентов."
+        title={tr("Готовое блюдо")}
+        footer={tr("Взвесьте готовое блюдо без посуды. При варке вес растёт (крупа впитывает воду), при жарке и запекании — падает. Если не взвешивали, оставьте пустым — посчитаем по сумме ингредиентов.")}
       >
-        <NumberRow label="Вес готового" value={cooked} onChange={setCooked} unit="г" placeholder={raw ? fmt(raw) : '0'} />
+        <NumberRow label={tr("Вес готового")} value={cooked} onChange={setCooked} unit={tr("г")} placeholder={raw ? fmt(raw) : '0'} />
       </Section>
 
       {ings.length > 0 && (
         <div className="card">
           <div className="kv">
-            <span className="muted">Всё блюдо</span>
+            <span className="muted">{tr("Всё блюдо")}</span>
             <span>
-              {fmt(total.kcal)} ккал · Б {fmt(total.protein)} · Ж {fmt(total.fat)} · У {fmt(total.carbs)}
+              {fmt(total.kcal)} {tr("ккал · Б")} {fmt(total.protein)} {tr("· Ж")} {fmt(total.fat)} {tr("· У")} {fmt(total.carbs)}
             </span>
           </div>
           <div className="kv strong">
-            <span>На 100 г готового</span>
+            <span>{tr("На 100 г готового")}</span>
             <span>
-              {fmt(per100.kcal)} ккал · Б {fmt(per100.protein, 1)} · Ж {fmt(per100.fat, 1)} · У {fmt(per100.carbs, 1)}
+              {fmt(per100.kcal)} {tr("ккал · Б")} {fmt(per100.protein, 1)} {tr("· Ж")} {fmt(per100.fat, 1)} {tr("· У")} {fmt(per100.carbs, 1)}
             </span>
           </div>
         </div>
@@ -97,11 +98,11 @@ export default function DishFormSheet({ dish, onClose }: { dish?: Dish; onClose:
       {error && <p className="error-text">{error}</p>}
       <div className="actions">
         <button className="btn wide" onClick={save}>
-          Сохранить блюдо
+          {tr("Сохранить блюдо")}
         </button>
         {dish && (
           <button className="btn wide danger-plain" onClick={remove}>
-            Удалить блюдо
+            {tr("Удалить блюдо")}
           </button>
         )}
       </div>
@@ -119,14 +120,14 @@ export default function DishFormSheet({ dish, onClose }: { dish?: Dish; onClose:
       )}
       {editIdx !== null && ings[editIdx] && (
         <PortionSheet
-          title="Ингредиент"
+          title={tr("Ингредиент")}
           name={ings[editIdx].name}
           per100={ings[editIdx].per100}
           initialGrams={ings[editIdx].grams}
-          saveLabel="Сохранить"
+          saveLabel={tr("Сохранить")}
           onClose={() => setEditIdx(null)}
           onSave={(grams) => setIngs((prev) => prev.map((x, i) => (i === editIdx ? { ...x, grams } : x)))}
-          deleteLabel="Убрать из блюда"
+          deleteLabel={tr("Убрать из блюда")}
           onDelete={async () => setIngs((prev) => prev.filter((_, i) => i !== editIdx))}
         />
       )}

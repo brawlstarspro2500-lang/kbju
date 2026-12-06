@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Entry } from '../db/db'
@@ -29,7 +30,7 @@ export default function RecentDishes({ today, hideKcal }: { today: string; hideK
   if (!recent || recent.length === 0) return null
   return (
     <section className="section">
-      <h2 className="section-title">Недавние блюда</h2>
+      <h2 className="section-title">{tr("Недавние блюда")}</h2>
       <div className="recent">
         {recent.map((e) => {
           const m = macrosFor(e.per100, e.grams)
@@ -37,16 +38,16 @@ export default function RecentDishes({ today, hideKcal }: { today: string; hideK
             <button key={e.id} className="recent-card" onClick={() => setPick(e)}>
               <b>{e.name}</b>
               <span>
-                {fmt(e.grams)} г{hideKcal ? '' : ` · ${fmt(m.kcal)} ккал`}
+                {fmt(e.grams)} {tr("г")}{hideKcal ? '' : ` · ${fmt(m.kcal)} ${tr('ккал')}`}
               </span>
-              <span className="plus">+ ещё раз</span>
+              <span className="plus">{tr("+ ещё раз")}</span>
             </button>
           )
         })}
       </div>
       {pick && (
         <PortionSheet
-          title="Добавить ещё раз"
+          title={tr("Добавить ещё раз")}
           name={pick.name}
           per100={pick.per100}
           initialGrams={pick.grams}

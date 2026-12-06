@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useState } from 'react'
 import { deliverFile } from '../lib/share'
 
@@ -23,17 +24,17 @@ export default function FileButton({
       const r = await deliverFile(file, !!ready)
       if (r === 'needs_tap') return setReady(file)
       setReady(null)
-      if (r !== 'cancelled') onResult?.({ ok: true, text: `Файл ${file.name} готов. Проверьте, что он сохранился.` })
+      if (r !== 'cancelled') onResult?.({ ok: true, text: tr('Файл {f} готов. Проверьте, что он сохранился.', { f: file.name }) })
     } catch {
       setReady(null)
-      onResult?.({ ok: false, text: 'Не удалось создать файл. Попробуйте ещё раз.' })
+      onResult?.({ ok: false, text: tr("Не удалось создать файл. Попробуйте ещё раз.") })
     } finally {
       setBusy(false)
     }
   }
   return (
     <button className={className} onClick={click} disabled={busy}>
-      {ready ? 'Файл готов — нажмите, чтобы сохранить' : busy ? 'Готовим…' : label}
+      {ready ? tr("Файл готов — нажмите, чтобы сохранить") : busy ? tr("Готовим…") : label}
     </button>
   )
 }

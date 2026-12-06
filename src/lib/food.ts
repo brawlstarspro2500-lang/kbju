@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type { Macros } from './nutrition'
 import { KCAL_PER_GRAM } from './nutrition'
 
@@ -41,28 +42,28 @@ export function kcalFromMacros(m: Omit<Per100, 'kcal'>): number {
 
 /** Проверка значений на 100 г. Возвращает текст ошибки или null. */
 export function validatePer100(p: Partial<Per100>): string | null {
-  for (const [k, label] of [['kcal', 'Калории'], ['protein', 'Белки'], ['fat', 'Жиры'], ['carbs', 'Углеводы']] as const) {
+  for (const [k, label] of [['kcal', tr("Калории")], ['protein', tr("Белки")], ['fat', tr("Жиры")], ['carbs', tr("Углеводы")]] as const) {
     const v = p[k]
-    if (v === undefined || v === null || !Number.isFinite(v)) return `${label}: введите число`
-    if (v < 0) return `${label} не могут быть меньше нуля`
+    if (v === undefined || v === null || !Number.isFinite(v)) return tr('{l}: введите число', { l: label })
+    if (v < 0) return tr('{l} не могут быть меньше нуля', { l: label })
   }
-  if (p.fiber !== undefined && p.fiber !== null && (!Number.isFinite(p.fiber) || p.fiber < 0 || p.fiber > 100)) return 'Клетчатка — от 0 до 100 г на 100 г'
-  if (p.kcal! > 900) return 'Калорий на 100 г не бывает больше 900'
-  if (p.protein! + p.fat! + p.carbs! > 100.5) return 'Белков, жиров и углеводов вместе больше 100 г на 100 г — проверьте цифры'
+  if (p.fiber !== undefined && p.fiber !== null && (!Number.isFinite(p.fiber) || p.fiber < 0 || p.fiber > 100)) return tr("Клетчатка — от 0 до 100 г на 100 г")
+  if (p.kcal! > 900) return tr("Калорий на 100 г не бывает больше 900")
+  if (p.protein! + p.fat! + p.carbs! > 100.5) return tr("Белков, жиров и углеводов вместе больше 100 г на 100 г — проверьте цифры")
   return null
 }
 
 /** Проверка веса порции. */
 export function validateGrams(g: number | null): string | null {
-  if (g === null || !Number.isFinite(g)) return 'Введите вес в граммах'
-  if (g <= 0) return 'Вес должен быть больше нуля'
-  if (g > 5000) return 'Слишком большой вес — до 5000 г'
+  if (g === null || !Number.isFinite(g)) return tr("Введите вес в граммах")
+  if (g <= 0) return tr("Вес должен быть больше нуля")
+  if (g > 5000) return tr("Слишком большой вес — до 5000 г")
   return null
 }
 
 /** Нормализация текста для поиска: регистр, «ё» → «е», лишние пробелы. */
 export function normalize(s: string): string {
-  return s.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim()
+  return s.toLowerCase().replace(/ё/g, "е").replace(/\s+/g, ' ').trim()
 }
 
 /**

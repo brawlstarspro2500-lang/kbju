@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 // Расчёт нормы калорий и БЖУ.
 // Все правила собраны здесь, чтобы их было легко найти и поменять.
 
@@ -33,17 +34,17 @@ export const ACTIVITY_FACTORS: Record<Activity, number> = {
 }
 
 export const ACTIVITY_LABELS: Record<Activity, string> = {
-  minimal: 'Минимальная — сидячий образ жизни',
-  light: 'Низкая — 1–3 тренировки в неделю',
-  moderate: 'Средняя — 3–5 тренировок в неделю',
-  high: 'Высокая — 6–7 тренировок в неделю',
-  extreme: 'Очень высокая — физический труд',
+  minimal: tr("Минимальная — сидячий образ жизни"),
+  light: tr("Низкая — 1–3 тренировки в неделю"),
+  moderate: tr("Средняя — 3–5 тренировок в неделю"),
+  high: tr("Высокая — 6–7 тренировок в неделю"),
+  extreme: tr("Очень высокая — физический труд"),
 }
 
 export const GOAL_LABELS: Record<Goal, string> = {
-  lose: 'Похудеть',
-  maintain: 'Держать вес',
-  gain: 'Набрать',
+  lose: tr("Похудеть"),
+  maintain: tr("Держать вес"),
+  gain: tr("Набрать"),
 }
 
 /** Поправка калорий к цели: −15 % для похудения, +10 % для набора. */
@@ -95,11 +96,11 @@ export function calcTargets(p: BodyParams): Macros {
 
 /** Проверка введённых параметров. Возвращает текст ошибки или null. */
 export function validateBody(p: Partial<BodyParams>): string | null {
-  if (!p.sex) return 'Выберите пол'
-  if (!p.age || p.age < 14 || p.age > 100) return 'Возраст — от 14 до 100 лет'
-  if (!p.heightCm || p.heightCm < 120 || p.heightCm > 230) return 'Рост — от 120 до 230 см'
-  if (!p.weightKg || p.weightKg < 30 || p.weightKg > 300) return 'Вес — от 30 до 300 кг'
-  if (!p.activity) return 'Выберите активность'
-  if (!p.goal) return 'Выберите цель'
+  if (!p.sex) return tr("Выберите пол")
+  if (!p.age || p.age < 14 || p.age > 100) return tr("Возраст — от 14 до 100 лет")
+  if (!p.heightCm || p.heightCm < 120 || p.heightCm > 230) return tr("Рост — от 120 до 230 см")
+  if (!p.weightKg || p.weightKg < 30 || p.weightKg > 300) return tr("Вес — от 30 до 300 кг")
+  if (!p.activity) return tr("Выберите активность")
+  if (!p.goal) return tr("Выберите цель")
   return null
 }

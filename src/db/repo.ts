@@ -1,12 +1,13 @@
 // Все изменения данных — здесь. Экраны вызывают эти функции, а не работают с базой напрямую.
+import { tr } from '../i18n'
 import { DEFAULT_FEATURES, db, newId, nextStamp, type Features, type WaterRecord, type Dish, type DishIngredient, type Entry, type Food, type MealType, type Profile } from './db'
 import type { Per100 } from '../lib/food'
 
 export const MEALS: { id: MealType; label: string }[] = [
-  { id: 'breakfast', label: 'Завтрак' },
-  { id: 'lunch', label: 'Обед' },
-  { id: 'dinner', label: 'Ужин' },
-  { id: 'snack', label: 'Перекусы' },
+  { id: 'breakfast', label: tr("Завтрак") },
+  { id: 'lunch', label: tr("Обед") },
+  { id: 'dinner', label: tr("Ужин") },
+  { id: 'snack', label: tr("Перекусы") },
 ]
 
 export const MEAL_LABEL: Record<MealType, string> = Object.fromEntries(MEALS.map((m) => [m.id, m.label])) as Record<

@@ -1,3 +1,5 @@
+import { locale } from '../i18n'
+import { tr } from '../i18n'
 import { useState } from 'react'
 import { db, newId, setSetting, type Profile, type Theme } from '../db/db'
 import { useSetting } from '../db/hooks'
@@ -22,7 +24,8 @@ import AiSettings from '../components/AiSettings'
 import DataSection from '../components/DataSection'
 import FeaturesSection from '../components/FeaturesSection'
 import UpdateButton from '../components/UpdateButton'
-import { setPrefs, usePrefs, type EnergyUnit, type MassUnit, type Motion } from '../settings/prefs'
+import { setPrefs, usePrefs, type EnergyUnit, type Lang, type MassUnit, type Motion } from '../settings/prefs'
+import { switchLang } from '../i18n'
 
 export default function ProfileScreen() {
   const profile = useSetting('profile')
@@ -31,49 +34,62 @@ export default function ProfileScreen() {
   if (profile === undefined || theme === undefined) return null
   return (
     <>
-      <header className="large-title">Настройки</header>
-      <Section title="Отображение" footer="Без нормы приложение просто считает съеденное — без «осталось» и без цели.">
-        <Toggle label="Норма и остаток" checked={prefs.showTargets} onChange={(v) => setPrefs({ showTargets: v })} />
-        <Toggle label="Оценка дня 1–100" checked={prefs.showScore} onChange={(v) => setPrefs({ showScore: v })} />
-        <Toggle label="Скрывать калории" checked={prefs.hideCalories} onChange={(v) => setPrefs({ hideCalories: v })} />
+      <header className="large-title">{tr("Настройки")}</header>
+      <Section title={tr("Отображение")} footer={tr("Без нормы приложение просто считает съеденное — без «осталось» и без цели.")}>
+        <Toggle label={tr("Норма и остаток")} checked={prefs.showTargets} onChange={(v) => setPrefs({ showTargets: v })} />
+        <Toggle label={tr("Оценка дня 1–100")} checked={prefs.showScore} onChange={(v) => setPrefs({ showScore: v })} />
+        <Toggle label={tr("Скрывать калории")} checked={prefs.hideCalories} onChange={(v) => setPrefs({ hideCalories: v })} />
       </Section>
-      <Section title="Оформление" footer="AMOLED — чистый чёрный фон: на OLED-экранах iPhone экономит заряд.">
+      <Section title={tr("Оформление")} footer={tr("AMOLED — чистый чёрный фон: на OLED-экранах iPhone экономит заряд.")}>
         <div className="row">
           <Segmented<Theme>
             value={theme ?? 'auto'}
             onChange={(t) => setSetting('theme', t)}
             options={[
-              { value: 'auto', label: 'Авто' },
-              { value: 'light', label: 'Светлая' },
-              { value: 'dark', label: 'Тёмная' },
+              { value: 'auto', label: tr("Авто") },
+              { value: 'light', label: tr("Светлая") },
+              { value: 'dark', label: tr("Тёмная") },
               { value: 'amoled', label: 'AMOLED' },
             ]}
           />
         </div>
         <div className="row">
-          <span className="row-label">Анимации</span>
+          <span className="row-label">{tr("Анимации")}</span>
         </div>
         <div className="row">
           <Segmented<Motion>
             value={prefs.motion}
             onChange={(m) => setPrefs({ motion: m })}
             options={[
-              { value: 'system', label: 'Как в системе' },
-              { value: 'reduced', label: 'Меньше' },
-              { value: 'full', label: 'Все' },
+              { value: 'system', label: tr("Как в системе") },
+              { value: 'reduced', label: tr("Меньше") },
+              { value: 'full', label: tr("Все") },
             ]}
           />
         </div>
-        <Toggle label="Тактильная отдача" checked={prefs.haptics} onChange={(v) => setPrefs({ haptics: v })} />
+        <div className="row">
+          <Segmented<Lang>
+            value={prefs.lang}
+            onChange={async (l) => {
+              await setPrefs({ lang: l })
+              switchLang(l)
+            }}
+            options={[
+              { value: 'ru', label: 'Русский' },
+              { value: 'en', label: 'English' },
+            ]}
+          />
+        </div>
+        <Toggle label={tr("Тактильная отдача")} checked={prefs.haptics} onChange={(v) => setPrefs({ haptics: v })} />
       </Section>
-      <Section title="Единицы" footer="Влияет только на показ. Вес порций вводится в граммах.">
+      <Section title={tr("Единицы")} footer={tr("Влияет только на показ. Вес порций вводится в граммах.")}>
         <div className="row">
           <Segmented<EnergyUnit>
             value={prefs.energyUnit}
             onChange={(v) => setPrefs({ energyUnit: v })}
             options={[
-              { value: 'kcal', label: 'ккал' },
-              { value: 'kj', label: 'кДж' },
+              { value: 'kcal', label: tr("ккал") },
+              { value: 'kj', label: tr("кДж") },
             ]}
           />
         </div>
@@ -82,20 +98,20 @@ export default function ProfileScreen() {
             value={prefs.massUnit}
             onChange={(v) => setPrefs({ massUnit: v })}
             options={[
-              { value: 'g', label: 'граммы' },
-              { value: 'oz', label: 'унции' },
+              { value: 'g', label: tr("граммы") },
+              { value: 'oz', label: tr("унции") },
             ]}
           />
         </div>
       </Section>
-      <h2 className="section-title settings-group">Профиль и норма</h2>
+      <h2 className="section-title settings-group">{tr("Профиль и норма")}</h2>
       <ProfileForm initial={profile} />
       <FeaturesSection />
       <AiSettings />
       <DataSection />
       <UpdateButton />
       <p className="muted small center version">
-        Версия {__APP_VERSION__} · сборка {new Date(__BUILD_TIME__).toLocaleString('ru-RU')}
+        {tr("Версия")} {__APP_VERSION__} {tr("· сборка")} {new Date(__BUILD_TIME__).toLocaleString(locale())}
       </p>
     </>
   )
@@ -149,10 +165,10 @@ function ProfileForm({ initial }: { initial: Profile | null }) {
         fat: parseNum(manual.fat),
         carbs: parseNum(manual.carbs),
       }
-      if (m.kcal === null || m.kcal < 500 || m.kcal > 10000) return setMessage({ ok: false, text: 'Калории — от 500 до 10 000' })
-      for (const [k, label] of [['protein', 'Белки'], ['fat', 'Жиры'], ['carbs', 'Углеводы']] as const) {
+      if (m.kcal === null || m.kcal < 500 || m.kcal > 10000) return setMessage({ ok: false, text: tr("Калории — от 500 до 10 000") })
+      for (const [k, label] of [['protein', tr("Белки")], ['fat', tr("Жиры")], ['carbs', tr("Углеводы")]] as const) {
         const v = m[k]
-        if (v === null || v < 0 || v > 1000) return setMessage({ ok: false, text: `${label} — от 0 до 1000 г` })
+        if (v === null || v < 0 || v > 1000) return setMessage({ ok: false, text: tr('{l} — от 0 до 1000 г', { l: label }) })
       }
       manualTargets = m as Macros
     }
@@ -165,28 +181,28 @@ function ProfileForm({ initial }: { initial: Profile | null }) {
       if (existing) await db.weights.update(existing.id, { weightKg: p.weightKg })
       else await db.weights.add({ id: newId(), date: today, weightKg: p.weightKg })
     })
-    setMessage({ ok: true, text: 'Сохранено' })
+    setMessage({ ok: true, text: tr("Сохранено") })
   }
 
   return (
     <>
-      <Section title="О себе">
+      <Section title={tr("О себе")}>
         <div className="row">
           <Segmented<Sex>
             value={sex}
             onChange={setSex}
             options={[
-              { value: 'female', label: 'Женский' },
-              { value: 'male', label: 'Мужской' },
+              { value: 'female', label: tr("Женский") },
+              { value: 'male', label: tr("Мужской") },
             ]}
           />
         </div>
-        <NumberRow label="Возраст" value={age} onChange={setAge} unit="лет" placeholder="30" />
-        <NumberRow label="Рост" value={height} onChange={setHeight} unit="см" placeholder="170" />
-        <NumberRow label="Вес" value={weight} onChange={setWeight} unit="кг" placeholder="70" />
+        <NumberRow label={tr("Возраст")} value={age} onChange={setAge} unit={tr("лет")} placeholder="30" />
+        <NumberRow label={tr("Рост")} value={height} onChange={setHeight} unit={tr("см")} placeholder="170" />
+        <NumberRow label={tr("Вес")} value={weight} onChange={setWeight} unit={tr("кг")} placeholder="70" />
       </Section>
 
-      <Section title="Активность">
+      <Section title={tr("Активность")}>
         {(Object.keys(ACTIVITY_LABELS) as Activity[]).map((a) => (
           <button key={a} type="button" className="row choice" onClick={() => setActivity(a)}>
             <span className="row-label">{ACTIVITY_LABELS[a]}</span>
@@ -195,7 +211,7 @@ function ProfileForm({ initial }: { initial: Profile | null }) {
         ))}
       </Section>
 
-      <Section title="Цель">
+      <Section title={tr("Цель")}>
         <div className="row">
           <Segmented<Goal>
             value={goal}
@@ -206,27 +222,27 @@ function ProfileForm({ initial }: { initial: Profile | null }) {
       </Section>
 
       <Section
-        title="Расчётная норма"
-        footer="Формула Миффлина — Сан Жеора. Похудение: −15 % калорий, набор: +10 %. Белок 1,6–1,8 г на кг веса, жиры 30 % калорий, остальное — углеводы. Это ориентир, а не медицинская рекомендация."
+        title={tr("Расчётная норма")}
+        footer={tr("Формула Миффлина — Сан Жеора. Похудение: −15 % калорий, набор: +10 %. Белок 1,6–1,8 г на кг веса, жиры 30 % калорий, остальное — углеводы. Это ориентир, а не медицинская рекомендация.")}
       >
         {calc ? (
           <>
             <div className="row">
-              <span className="row-label">Базовый обмен</span>
-              <span className="row-value">{fmt(bmr(body as BodyParams))} ккал</span>
+              <span className="row-label">{tr("Базовый обмен")}</span>
+              <span className="row-value">{fmt(bmr(body as BodyParams))} {tr("ккал")}</span>
             </div>
             <div className="row">
-              <span className="row-label">С учётом активности</span>
-              <span className="row-value">{fmt(tdee(body as BodyParams))} ккал</span>
+              <span className="row-label">{tr("С учётом активности")}</span>
+              <span className="row-value">{fmt(tdee(body as BodyParams))} {tr("ккал")}</span>
             </div>
             <div className="row">
-              <span className="row-label">Норма для цели</span>
-              <span className="row-value strong">{fmt(calc.kcal)} ккал</span>
+              <span className="row-label">{tr("Норма для цели")}</span>
+              <span className="row-value strong">{fmt(calc.kcal)} {tr("ккал")}</span>
             </div>
             <div className="row">
-              <span className="row-label">Б / Ж / У</span>
+              <span className="row-label">{tr("Б / Ж / У")}</span>
               <span className="row-value">
-                {calc.protein} / {calc.fat} / {calc.carbs} г
+                {calc.protein} / {calc.fat} / {calc.carbs} {tr("г")}
               </span>
             </div>
           </>
@@ -235,22 +251,22 @@ function ProfileForm({ initial }: { initial: Profile | null }) {
         )}
       </Section>
 
-      <Section title="Своя норма" footer="Включите, если хотите задать калории и БЖУ вручную — например, по совету врача или тренера.">
-        <Toggle label="Задать вручную" checked={manualOn} onChange={turnManual} />
+      <Section title={tr("Своя норма")} footer={tr("Включите, если хотите задать калории и БЖУ вручную — например, по совету врача или тренера.")}>
+        <Toggle label={tr("Задать вручную")} checked={manualOn} onChange={turnManual} />
         {manualOn && (
           <>
-            <NumberRow label="Калории" value={manual.kcal} onChange={(v) => setManual({ ...manual, kcal: v })} unit="ккал" />
-            <NumberRow label="Белки" value={manual.protein} onChange={(v) => setManual({ ...manual, protein: v })} unit="г" />
-            <NumberRow label="Жиры" value={manual.fat} onChange={(v) => setManual({ ...manual, fat: v })} unit="г" />
-            <NumberRow label="Углеводы" value={manual.carbs} onChange={(v) => setManual({ ...manual, carbs: v })} unit="г" />
+            <NumberRow label={tr("Калории")} value={manual.kcal} onChange={(v) => setManual({ ...manual, kcal: v })} unit={tr("ккал")} />
+            <NumberRow label={tr("Белки")} value={manual.protein} onChange={(v) => setManual({ ...manual, protein: v })} unit={tr("г")} />
+            <NumberRow label={tr("Жиры")} value={manual.fat} onChange={(v) => setManual({ ...manual, fat: v })} unit={tr("г")} />
+            <NumberRow label={tr("Углеводы")} value={manual.carbs} onChange={(v) => setManual({ ...manual, carbs: v })} unit={tr("г")} />
             <div className="row muted">
-              По БЖУ получается{' '}
+              {tr("По БЖУ получается")}{' '}
               {fmt(
                 (parseNum(manual.protein) ?? 0) * KCAL_PER_GRAM.protein +
                   (parseNum(manual.fat) ?? 0) * KCAL_PER_GRAM.fat +
                   (parseNum(manual.carbs) ?? 0) * KCAL_PER_GRAM.carbs,
               )}{' '}
-              ккал
+              {tr("ккал")}
             </div>
           </>
         )}
@@ -258,7 +274,7 @@ function ProfileForm({ initial }: { initial: Profile | null }) {
 
       <div className="actions">
         <button className="btn wide" onClick={save}>
-          Сохранить
+          {tr("Сохранить")}
         </button>
         {message && <p className={message.ok ? 'ok-text' : 'error-text'}>{message.text}</p>}
       </div>

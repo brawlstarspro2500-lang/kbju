@@ -1,3 +1,5 @@
+import { locale } from '../i18n'
+import { tr } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { BackupError, importAll, parseBackup, type BackupData } from '../db/backup'
 import { useSetting } from '../db/hooks'
@@ -13,7 +15,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Section } from './ui'
 
 function fmtDate(ts: number) {
-  return new Date(ts).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+  return new Date(ts).toLocaleString(locale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 }
 
 export default function DataSection() {
@@ -34,26 +36,26 @@ export default function DataSection() {
     if (!f) return
     setMsg(null)
     try {
-      if (f.size > 50 * 1024 * 1024) throw new BackupError('Файл слишком большой для резервной копии.')
+      if (f.size > 50 * 1024 * 1024) throw new BackupError(tr("Файл слишком большой для резервной копии."))
       setPending(parseBackup(await f.text()))
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof BackupError ? e.message : 'Не удалось прочитать файл.' })
+      setMsg({ ok: false, text: e instanceof BackupError ? e.message : tr("Не удалось прочитать файл.") })
     }
   }
 
   async function apply(mode: 'merge' | 'replace') {
     if (!pending) return
-    if (mode === 'replace' && !confirm('Заменить ВСЕ текущие данные данными из копии? Текущие записи будут стёрты.')) return
+    if (mode === 'replace' && !confirm(tr("Заменить ВСЕ текущие данные данными из копии? Текущие записи будут стёрты."))) return
     try {
       await importAll(pending.data, mode)
       const n = pending.data.entries.length
       setMsg({
         ok: true,
-        text: `Готово: загружено записей дневника — ${n}${pending.skipped ? `, пропущено повреждённых — ${pending.skipped}` : ''}.`,
+        text: tr('Готово: загружено записей дневника — {n}.', { n }) + (pending.skipped ? ' ' + tr('Пропущено повреждённых — {k}.', { k: pending.skipped }) : ''),
       })
       setPending(null)
     } catch {
-      setMsg({ ok: false, text: 'Не удалось загрузить копию. Текущие данные не изменены.' })
+      setMsg({ ok: false, text: tr("Не удалось загрузить копию. Текущие данные не изменены.") })
     }
   }
 
@@ -61,17 +63,17 @@ export default function DataSection() {
   return (
     <>
       <Section
-        title="Данные и резервная копия"
-        footer="Все данные хранятся только на этом телефоне. Если удалить приложение с экрана «Домой» или очистить данные Safari, они пропадут — поэтому раз в неделю делайте копию. Ключ ИИ в копию не входит."
+        title={tr("Данные и резервная копия")}
+        footer={tr("Все данные хранятся только на этом телефоне. Если удалить приложение с экрана «Домой» или очистить данные Safari, они пропадут — поэтому раз в неделю делайте копию. Ключ ИИ в копию не входит.")}
       >
         <div className="row">
-          <span className="row-label">Последняя копия</span>
-          <span className="row-value">{last ? fmtDate(last) : 'ещё не было'}</span>
+          <span className="row-label">{tr("Последняя копия")}</span>
+          <span className="row-value">{last ? fmtDate(last) : tr("ещё не было")}</span>
         </div>
         {persisted !== null && (
           <div className="row">
-            <span className="row-label">Защита от автоочистки</span>
-            <span className="row-value">{persisted ? 'включена' : 'нет'}</span>
+            <span className="row-label">{tr("Защита от автоочистки")}</span>
+            <span className="row-value">{persisted ? tr("включена") : tr("нет")}</span>
           </div>
         )}
         <div className="row">
@@ -79,21 +81,21 @@ export default function DataSection() {
         </div>
         <div className="row">
           <FileButton
-            label="Экспорт дневника в CSV (Excel, Numbers)"
+            label={tr("Экспорт дневника в CSV (Excel, Numbers)")}
             onResult={setMsg}
             makeFile={async () => new File([entriesToCsv(await db.entries.toArray(), prefs.lang)], `kbju-diary-${todayStr()}.csv`, { type: 'text/csv' })}
           />
         </div>
         <div className="row">
           <button className="link" onClick={() => fileRef.current?.click()}>
-            Загрузить копию (импорт)
+            {tr("Загрузить копию (импорт)")}
           </button>
         </div>
       </Section>
-      <Section title="Фото" footer="Миниатюры фото сохраняются, только если это включено в Настройках → Конфиденциальность.">
-        <Toggle label="Фото в резервной копии" checked={prefs.backupPhotos} onChange={(v) => setPrefs({ backupPhotos: v })} />
+      <Section title={tr("Фото")} footer={tr("Миниатюры фото сохраняются, только если это включено в Настройках → Конфиденциальность.")}>
+        <Toggle label={tr("Фото в резервной копии")} checked={prefs.backupPhotos} onChange={(v) => setPrefs({ backupPhotos: v })} />
         <div className="row">
-          <span className="row-label">Записей с фото</span>
+          <span className="row-label">{tr("Записей с фото")}</span>
           <span className="row-value">{photos ?? 0}</span>
         </div>
         <div className="row">
@@ -101,43 +103,43 @@ export default function DataSection() {
             className="link danger"
             disabled={!photos}
             onClick={async () => {
-              if (!confirm(`Удалить фото из ${photos} записей? Сами записи останутся. Это нельзя отменить.`)) return
+              if (!confirm(tr('Удалить фото из {n} записей? Сами записи останутся. Это нельзя отменить.', { n: photos ?? 0 }))) return
               await db.entries.toCollection().modify((e) => {
                 delete e.photo
               })
-              setMsg({ ok: true, text: 'Все фото удалены.' })
+              setMsg({ ok: true, text: tr("Все фото удалены.") })
             }}
           >
-            Удалить все фото
+            {tr("Удалить все фото")}
           </button>
         </div>
       </Section>
 
-      <Section title="Удаление данных" footer="Удаление нельзя отменить. Перед этим сохраните резервную копию.">
+      <Section title={tr("Удаление данных")} footer={tr("Удаление нельзя отменить. Перед этим сохраните резервную копию.")}>
         <div className="row">
           <button
             className="link danger"
             onClick={async () => {
               const n = await db.entries.count()
-              if (!confirm(`Удалить все записи дневника (${n})? Продукты, блюда, профиль и настройки останутся. Это нельзя отменить.`)) return
+              if (!confirm(tr('Удалить все записи дневника ({n})? Продукты, блюда, профиль и настройки останутся. Это нельзя отменить.', { n }))) return
               await db.entries.clear()
-              setMsg({ ok: true, text: 'Записи дневника удалены.' })
+              setMsg({ ok: true, text: tr("Записи дневника удалены.") })
             }}
           >
-            Удалить все записи дневника
+            {tr("Удалить все записи дневника")}
           </button>
         </div>
         <div className="row">
           <button
             className="link danger"
             onClick={async () => {
-              if (!confirm('Удалить ВСЕ данные приложения: записи, продукты, блюда, вес, воду, профиль и настройки? Это нельзя отменить.')) return
-              if (!confirm('Точно удалить всё? Восстановить можно только из резервной копии.')) return
+              if (!confirm(tr("Удалить ВСЕ данные приложения: записи, продукты, блюда, вес, воду, профиль и настройки? Это нельзя отменить."))) return
+              if (!confirm(tr("Точно удалить всё? Восстановить можно только из резервной копии."))) return
               await Promise.all(db.tables.map((t) => t.clear()))
-              setMsg({ ok: true, text: 'Все данные удалены. Ключи ИИ удаляются отдельно — в разделе ИИ.' })
+              setMsg({ ok: true, text: tr("Все данные удалены. Ключи ИИ удаляются отдельно — в разделе ИИ.") })
             }}
           >
-            Удалить все данные приложения
+            {tr("Удалить все данные приложения")}
           </button>
         </div>
       </Section>
@@ -145,24 +147,24 @@ export default function DataSection() {
       {msg && <p className={msg.ok ? 'ok-text' : 'error-text'}>{msg.text}</p>}
 
       {pending && c && (
-        <Sheet title="Загрузка копии" onClose={() => setPending(null)}>
+        <Sheet title={tr("Загрузка копии")} onClose={() => setPending(null)}>
           <div className="card">
             <p>
-              <b>В копии{pending.exportedAt ? ` от ${fmtDate(Date.parse(pending.exportedAt))}` : ''}:</b>
+              <b>{pending.exportedAt ? tr('В копии от {d}:', { d: fmtDate(Date.parse(pending.exportedAt)) }) : tr('В копии:')}</b>
             </p>
             <p className="muted">
-              записей дневника — {c.entries.length}, продуктов — {c.foods.length}, блюд — {c.dishes.length}, записей веса — {c.weights.length}
-              {c.settings.some((s) => s.key === 'profile') ? ', профиль' : ''}.
-              {pending.skipped > 0 && ` Повреждённых записей — ${pending.skipped} (будут пропущены).`}
+              {tr("записей дневника —")} {c.entries.length}{tr(", продуктов —")} {c.foods.length}{tr(", блюд —")} {c.dishes.length}{tr(", записей веса —")} {c.weights.length}
+              {c.settings.some((s) => s.key === 'profile') ? tr(", профиль") : ''}.
+              {pending.skipped > 0 && ' ' + tr('Повреждённых записей — {n} (будут пропущены).', { n: pending.skipped })}
             </p>
           </div>
           <div className="actions">
             <button className="btn wide" onClick={() => apply('merge')}>
-              Добавить к текущим данным
+              {tr("Добавить к текущим данным")}
             </button>
-            <p className="muted small center">Совпадающие записи заменятся версией из копии, остальное сохранится.</p>
+            <p className="muted small center">{tr("Совпадающие записи заменятся версией из копии, остальное сохранится.")}</p>
             <button className="btn wide danger-plain" onClick={() => apply('replace')}>
-              Заменить всё данными из копии
+              {tr("Заменить всё данными из копии")}
             </button>
           </div>
         </Sheet>

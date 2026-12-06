@@ -1,4 +1,5 @@
 // Проверка ответа ИИ. Ничему не верим на слово: типы, диапазоны, разумность.
+import { tr } from '../i18n'
 import { validateGrams, validatePer100 } from '../lib/food'
 import { AiError, type AiFoodItem, type AiResult, type Confidence, type FoodSource } from './types'
 
@@ -15,10 +16,10 @@ const round1 = (n: number) => Math.round(n * 10) / 10
  * Ожидаемая форма: { isFood: boolean, items: [{ name, grams, kcal100, protein100, fat100, carbs100, confidence }], comment? }
  */
 export function parseFoodJson(data: unknown): AiResult {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new AiError('bad_response', 'ИИ прислал ответ в непонятном виде. Попробуйте ещё раз.')
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new AiError('bad_response', tr("ИИ прислал ответ в непонятном виде. Попробуйте ещё раз."))
   const d = data as Record<string, unknown>
   const rawItems = Array.isArray(d.items) ? d.items : []
-  if (d.isFood === false && rawItems.length === 0) throw new AiError('no_food', 'ИИ не нашёл здесь еды. Сфотографируйте тарелку поближе или опишите блюдо подробнее.')
+  if (d.isFood === false && rawItems.length === 0) throw new AiError('no_food', tr("ИИ не нашёл здесь еды. Сфотографируйте тарелку поближе или опишите блюдо подробнее."))
 
   const items: AiFoodItem[] = []
   let dropped = 0
@@ -63,8 +64,8 @@ export function parseFoodJson(data: unknown): AiResult {
     })
   }
   if (items.length === 0) {
-    if (dropped > 0) throw new AiError('bad_response', 'ИИ прислал неправдоподобные цифры. Попробуйте ещё раз или добавьте подпись к фото.')
-    throw new AiError('no_food', 'ИИ не нашёл здесь еды. Сфотографируйте тарелку поближе или опишите блюдо подробнее.')
+    if (dropped > 0) throw new AiError('bad_response', tr("ИИ прислал неправдоподобные цифры. Попробуйте ещё раз или добавьте подпись к фото."))
+    throw new AiError('no_food', tr("ИИ не нашёл здесь еды. Сфотографируйте тарелку поближе или опишите блюдо подробнее."))
   }
   const comment = typeof d.comment === 'string' && d.comment.trim() ? d.comment.trim().slice(0, 300) : undefined
   const dishName = typeof d.dishName === 'string' && d.dishName.trim() ? d.dishName.trim().slice(0, 80) : undefined

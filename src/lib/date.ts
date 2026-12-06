@@ -1,3 +1,5 @@
+import { locale } from '../i18n'
+import { tr } from '../i18n'
 /** Локальная дата в формате ГГГГ-ММ-ДД (не UTC — иначе после полуночи по Гринвичу «сегодня» съедет). */
 export function toDateStr(d: Date): string {
   const y = d.getFullYear()
@@ -23,11 +25,11 @@ export function addDays(s: string, days: number): string {
 
 /** Подпись дня: «Сегодня», «Вчера», «Завтра» или «пт, 4 декабря». */
 export function dayLabel(date: string, today = todayStr()): string {
-  if (date === today) return 'Сегодня'
-  if (date === addDays(today, -1)) return 'Вчера'
-  if (date === addDays(today, 1)) return 'Завтра'
+  if (date === today) return tr("Сегодня")
+  if (date === addDays(today, -1)) return tr("Вчера")
+  if (date === addDays(today, 1)) return tr("Завтра")
   const d = parseDateStr(date)
   const opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'long' }
   if (d.getFullYear() !== parseDateStr(today).getFullYear()) opts.year = 'numeric'
-  return d.toLocaleDateString('ru-RU', opts)
+  return d.toLocaleDateString(locale(), opts)
 }

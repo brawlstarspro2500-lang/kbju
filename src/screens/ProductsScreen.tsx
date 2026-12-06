@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Dish, type Food } from '../db/db'
@@ -37,35 +38,35 @@ export default function ProductsScreen({ embedded = false }: { embedded?: boolea
   return (
     <>
       <header className={embedded ? 'sub-head' : 'large-title with-action'}>
-        {embedded ? <span className="muted small">Продукты и блюда на 100 г</span> : 'Продукты'}
+        {embedded ? <span className="muted small">{tr("Продукты и блюда на 100 г")}</span> : tr("Продукты")}
         <button
           className="round-btn"
           onClick={() => setCreating(filter === 'dishes' ? 'dish' : 'food')}
-          aria-label={filter === 'dishes' ? 'Новое блюдо' : 'Новый продукт'}
+          aria-label={filter === 'dishes' ? tr("Новое блюдо") : tr("Новый продукт")}
         >
           +
         </button>
       </header>
-      <SearchField value={query} onChange={setQuery} placeholder={filter === 'dishes' ? 'Найти блюдо' : 'Найти продукт'} />
+      <SearchField value={query} onChange={setQuery} placeholder={filter === 'dishes' ? tr("Найти блюдо") : tr("Найти продукт")} />
       <div className="row flat">
         <Segmented<Filter>
           value={filter}
           onChange={setFilter}
           options={[
-            { value: 'foods', label: 'Продукты' },
-            { value: 'dishes', label: 'Блюда' },
-            { value: 'favorite', label: 'Избранное' },
+            { value: 'foods', label: tr("Продукты") },
+            { value: 'dishes', label: tr("Блюда") },
+            { value: 'favorite', label: tr("Избранное") },
           ]}
         />
       </div>
       {filter === 'foods' && (
         <button className="btn wide secondary" onClick={() => setScanning(true)}>
-          ▥ Добавить по штрихкоду
+          {tr("▥ Добавить по штрихкоду")}
         </button>
       )}
       {filter === 'dishes' && (
         <button className="btn wide secondary" onClick={() => setCreating('dish')}>
-          + Новое блюдо из ингредиентов
+          {tr("+ Новое блюдо из ингредиентов")}
         </button>
       )}
       {foods && dishes && (
@@ -73,12 +74,12 @@ export default function ProductsScreen({ embedded = false }: { embedded?: boolea
           foods={list}
           emptyText={
             query.trim()
-              ? 'Ничего не нашлось.'
+              ? tr("Ничего не нашлось.")
               : filter === 'favorite'
-                ? 'Нажмите ☆ у продукта или блюда, чтобы добавить в избранное.'
+                ? tr("Нажмите ☆ у продукта или блюда, чтобы добавить в избранное.")
                 : filter === 'dishes'
-                  ? 'Соберите блюдо из продуктов — например, суп или плов, — и добавляйте его в дневник одной строкой.'
-                  : 'Здесь будут ваши продукты. Нажмите «+», чтобы добавить первый.'
+                  ? tr("Соберите блюдо из продуктов — например, суп или плов, — и добавляйте его в дневник одной строкой.")
+                  : tr("Здесь будут ваши продукты. Нажмите «+», чтобы добавить первый.")
           }
           onPick={pick}
           onStar={star}

@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useEffect, type ReactNode } from 'react'
 
 // Сколько окон открыто сейчас. Прокрутку страницы под окнами блокируем,
@@ -8,7 +9,7 @@ let openSheets = 0
 export default function Sheet({
   title,
   onClose,
-  closeLabel = 'Отмена',
+  closeLabel = tr("Отмена"),
   action,
   children,
 }: {

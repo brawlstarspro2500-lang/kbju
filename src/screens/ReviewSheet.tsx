@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { per100Of } from '../lib/food'
 import { useState } from 'react'
 import type { AiResult, Confidence, FoodSource } from '../ai'
@@ -26,8 +27,8 @@ interface Row {
   gramsMax?: number
 }
 
-const CONF_LABEL: Record<Confidence, string> = { high: 'уверенно', medium: 'примерно', low: 'не уверен' }
-const SOURCE_LABEL: Record<FoodSource, string> = { my: 'из ваших продуктов', off: 'Open Food Facts', ai: 'оценка ИИ' }
+const CONF_LABEL: Record<Confidence, string> = { high: tr("уверенно"), medium: tr("примерно"), low: tr("не уверен") }
+const SOURCE_LABEL: Record<FoodSource, string> = { my: tr("из ваших продуктов"), off: 'Open Food Facts', ai: tr("оценка ИИ") }
 
 /** Проверка результата ИИ: можно менять названия и граммы, удалять и добавлять продукты. */
 export default function ReviewSheet({
@@ -71,13 +72,13 @@ export default function ReviewSheet({
 
   async function save() {
     if (saving) return
-    if (rows.length === 0) return setError('Список пуст — добавьте хотя бы один продукт')
+    if (rows.length === 0) return setError(tr("Список пуст — добавьте хотя бы один продукт"))
     for (const r of rows) {
-      if (!r.name.trim()) return setError('У каждого продукта должно быть название')
+      if (!r.name.trim()) return setError(tr("У каждого продукта должно быть название"))
       const err = validateGrams(parseNum(r.grams))
       if (err) return setError(`${r.name}: ${err.toLowerCase()}`)
     }
-    if (asDish && rows.length > 1 && !dishName.trim()) return setError('Введите название блюда')
+    if (asDish && rows.length > 1 && !dishName.trim()) return setError(tr("Введите название блюда"))
     setSaving(true)
     const photo = prefs.saveThumbnails && thumb ? { photo: thumb } : {}
     const demo = result.demo ? { demo: true } : {}
@@ -106,19 +107,19 @@ export default function ReviewSheet({
       haptic('success')
       onDone()
     } catch {
-      setError('Не удалось сохранить. Ничего не записано — попробуйте ещё раз.')
+      setError(tr("Не удалось сохранить. Ничего не записано — попробуйте ещё раз."))
       setSaving(false)
     }
   }
 
   return (
-    <Sheet title="Проверьте" onClose={onClose} closeLabel="Назад" action={{ label: 'Добавить', onClick: save, disabled: saving }}>
-      {result.demo && <div className="card notice warn"><b>ДЕМО-РЕЖИМ.</b> Это пример ответа без настоящего ИИ — цифры выдуманы. Выберите провайдера ИИ в Настройках.</div>}
+    <Sheet title={tr("Проверьте")} onClose={onClose} closeLabel={tr("Назад")} action={{ label: tr("Добавить"), onClick: save, disabled: saving }}>
+      {result.demo && <div className="card notice warn"><b>{tr("ДЕМО-РЕЖИМ.")}</b> {tr("Это пример ответа без настоящего ИИ — цифры выдуманы. Выберите провайдера ИИ в Настройках.")}</div>}
       {result.question && onRefine && (
         <div className="card question">
           <div className="question-q">🤔 {result.question}</div>
           <div className="question-row">
-            <input value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Ваш ответ" aria-label="Ответ на вопрос ИИ" />
+            <input value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder={tr("Ваш ответ")} aria-label={tr("Ответ на вопрос ИИ")} />
             <button
               className="btn small"
               disabled={!answer.trim() || refining}
@@ -131,19 +132,19 @@ export default function ReviewSheet({
                 }
               }}
             >
-              {refining ? '…' : 'Уточнить'}
+              {refining ? '…' : tr("Уточнить")}
             </button>
           </div>
         </div>
       )}
       <div className="card notice">
-        Значения со знаком ≈ — <b>примерная оценка ИИ</b>. Поправьте названия и граммы — КБЖУ пересчитаются. Без нажатия «Добавить» ничего не
-        сохранится.
-        {result.dropped > 0 && <> Ещё {result.dropped} поз. ИИ определил неправдоподобно — они убраны.</>}
+        {tr("Значения со знаком ≈ —")} <b>{tr("примерная оценка ИИ")}</b>{tr(". Поправьте названия и граммы — КБЖУ пересчитаются. Без нажатия «Добавить» ничего не")}
+        {tr("сохранится.")}
+        {result.dropped > 0 && <> {tr("Ещё")} {result.dropped} {tr("поз. ИИ определил неправдоподобно — они убраны.")}</>}
         {result.comment && (
           <>
             <br />
-            <i>ИИ: {result.comment}</i>
+            <i>{tr('ИИ')}: {result.comment}</i>
           </>
         )}
       </div>
@@ -152,10 +153,10 @@ export default function ReviewSheet({
         <div className="card dish-box">
           <label className="dish-toggle">
             <input type="checkbox" className="switch" checked={asDish} onChange={(e) => setAsDish(e.target.checked)} />
-            <span>Записать одним блюдом</span>
+            <span>{tr("Записать одним блюдом")}</span>
           </label>
-          {asDish && <input className="review-name" value={dishName} onChange={(e) => setDishName(e.target.value)} placeholder="Название блюда" aria-label="Название блюда" />}
-          <div className="muted small">{asDish ? 'Ингредиенты сохранятся в записи — их видно в подробностях.' : 'Каждый ингредиент — отдельной строкой.'}</div>
+          {asDish && <input className="review-name" value={dishName} onChange={(e) => setDishName(e.target.value)} placeholder={tr("Название блюда")} aria-label={tr("Название блюда")} />}
+          <div className="muted small">{asDish ? tr("Ингредиенты сохранятся в записи — их видно в подробностях.") : tr("Каждый ингредиент — отдельной строкой.")}</div>
         </div>
       )}
 
@@ -169,12 +170,12 @@ export default function ReviewSheet({
                 className="review-name"
                 value={r.name}
                 onChange={(e) => update(r.key, { name: e.target.value })}
-                aria-label="Название"
+                aria-label={tr("Название")}
                 autoComplete="off"
               />
               <button
                 className="review-del"
-                aria-label={`Убрать «${r.name}»`}
+                aria-label={tr('Убрать «{n}»', { n: r.name })}
                 onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}
               >
                 ×
@@ -187,20 +188,20 @@ export default function ReviewSheet({
                 inputMode="decimal"
                 value={r.grams}
                 onChange={(e) => update(r.key, { grams: e.target.value })}
-                aria-label="Граммы"
+                aria-label={tr("Граммы")}
               />
-              <span className="muted">г</span>
+              <span className="muted">{tr("г")}</span>
               {r.ai && r.source && <span className="badge">{SOURCE_LABEL[r.source]}</span>}
               {r.ai && r.confidence && <span className={'badge conf-' + r.confidence}>{CONF_LABEL[r.confidence]}</span>}
-              {!r.ai && <span className="badge">из моих продуктов</span>}
+              {!r.ai && <span className="badge">{tr("из моих продуктов")}</span>}
             </div>
             {r.gramsMin !== undefined && r.gramsMax !== undefined && (
               <div className="range">
-                <span className="muted small">Оценка порции: {fmt(r.gramsMin)}–{fmt(r.gramsMax)} г</span>
+                <span className="muted small">{tr('Оценка порции')}: {fmt(r.gramsMin)}–{fmt(r.gramsMax)} {tr("г")}</span>
                 <div className="chips">
                   {[r.gramsMin, Math.round((r.gramsMin + r.gramsMax) / 2), r.gramsMax].map((g) => (
                     <button key={g} className="chip" onClick={() => update(r.key, { grams: String(g) })}>
-                      {fmt(g)} г
+                      {fmt(g)} {tr("г")}
                     </button>
                   ))}
                 </div>
@@ -209,44 +210,44 @@ export default function ReviewSheet({
             <div className="review-macros">
               <b>
                 {pre}
-                {fmt(m.kcal)} ккал
+                {fmt(m.kcal)} {tr("ккал")}
               </b>
               <span>
-                Б {pre}
-                {fmt(m.protein, 1)} · Ж {pre}
-                {fmt(m.fat, 1)} · У {pre}
+                {tr("Б")} {pre}
+                {fmt(m.protein, 1)} {tr("· Ж")} {pre}
+                {fmt(m.fat, 1)} {tr("· У")} {pre}
                 {fmt(m.carbs, 1)}
-                {m.fiber ? ` · К ${pre}${fmt(m.fiber, 1)}` : ''}
+                {m.fiber ? ` · ${tr('К')} ${pre}${fmt(m.fiber, 1)}` : ''}
               </span>
             </div>
             <div className="muted small">
-              на 100 г: {pre}
-              {fmt(r.per100.kcal)} ккал
+              {tr('на 100 г')}: {pre}
+              {fmt(r.per100.kcal)} {tr("ккал")}
             </div>
           </div>
         )
       })}
 
       <button className="btn wide secondary" onClick={() => setPicking(true)}>
-        + Добавить продукт
+        {tr("+ Добавить продукт")}
       </button>
 
       {rows.length > 0 && (
         <div className="card portion-total">
-          <div className="muted small">Итого</div>
+          <div className="muted small">{tr("Итого")}</div>
           <div className="portion-kcal">
             {anyAi ? '≈ ' : ''}
-            {fmt(total.kcal)} <span className="muted">ккал</span>
+            {fmt(total.kcal)} <span className="muted">{tr("ккал")}</span>
           </div>
           <div className="portion-macros">
-            <span>Б {fmt(total.protein, 1)} г</span>
-            <span>Ж {fmt(total.fat, 1)} г</span>
-            <span>У {fmt(total.carbs, 1)} г</span>
+            <span>{tr("Б")} {fmt(total.protein, 1)} {tr("г")}</span>
+            <span>{tr("Ж")} {fmt(total.fat, 1)} {tr("г")}</span>
+            <span>{tr("У")} {fmt(total.carbs, 1)} {tr("г")}</span>
           </div>
         </div>
       )}
 
-      <Section title="Приём пищи">
+      <Section title={tr("Приём пищи")}>
         <div className="row">
           <Segmented<MealType> value={mealSel} onChange={setMealSel} options={MEALS.map((x) => ({ value: x.id, label: x.label }))} />
         </div>
@@ -255,7 +256,7 @@ export default function ReviewSheet({
       {error && <p className="error-text">{error}</p>}
       <div className="actions">
         <button className="btn wide" onClick={save} disabled={saving || rows.length === 0}>
-          {asDish && rows.length > 1 ? 'Добавить блюдо в дневник' : `Добавить в дневник${rows.length ? ` (${rows.length})` : ''}`}
+          {asDish && rows.length > 1 ? tr("Добавить блюдо в дневник") : tr('Добавить в дневник') + (rows.length ? ` (${rows.length})` : '')}
         </button>
       </div>
 

@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Entry } from '../db/db'
@@ -16,12 +17,12 @@ export default function FrequentView() {
   const list = useMemo(() => (entries ? frequentFoods(entries) : []), [entries])
   const [pick, setPick] = useState<Entry | null>(null)
   if (!entries) return null
-  if (list.length === 0) return <p className="muted center pad">Здесь появятся продукты, которые вы едите чаще всего.</p>
+  if (list.length === 0) return <p className="muted center pad">{tr("Здесь появятся продукты, которые вы едите чаще всего.")}</p>
   const max = list[0].count
   return (
     <>
       <p className="muted small" style={{ margin: '4px 4px 8px' }}>
-        За последние 90 дней
+        {tr("За последние 90 дней")}
       </p>
       <div className="group">
         {list.map((f) => (
@@ -32,7 +33,7 @@ export default function FrequentView() {
                 <i style={{ width: `${(f.count / max) * 100}%` }} />
               </span>
               <span className="item-sub">
-                {f.count} раз · обычно {u.mass(f.avgGrams)}
+                {f.count} {tr("раз · обычно")} {u.mass(f.avgGrams)}
               </span>
             </span>
             <span className="link strong">+</span>
@@ -41,7 +42,7 @@ export default function FrequentView() {
       </div>
       {pick && (
         <PortionSheet
-          title="Добавить ещё раз"
+          title={tr("Добавить ещё раз")}
           name={pick.name}
           per100={pick.per100}
           initialGrams={pick.grams}

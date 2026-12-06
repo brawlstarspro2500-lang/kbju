@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
@@ -32,7 +33,7 @@ export default function StatsScreen() {
   const days = dailyTotals(entries, from, today)
   const kj = metric === 'kcal' && prefs.energyUnit === 'kj'
   const conv = (v: number) => (kj ? energyValue(v, 'kj') : v)
-  const unit = metric === 'kcal' ? (kj ? 'кДж' : 'ккал') : 'г'
+  const unit = metric === 'kcal' ? (kj ? tr("кДж") : tr("ккал")) : tr("г")
   const avgRaw = averageOf(days, metric)
   const avg = avgRaw === null ? null : conv(avgRaw)
   const t = profile && prefs.showTargets ? effectiveTargets(profile) : null
@@ -45,10 +46,10 @@ export default function StatsScreen() {
 
   async function saveWeight() {
     const v = parseNum(weightText)
-    if (v === null || v < 30 || v > 300) return setMsg({ ok: false, text: 'Вес — от 30 до 300 кг' })
+    if (v === null || v < 30 || v > 300) return setMsg({ ok: false, text: tr("Вес — от 30 до 300 кг") })
     await setWeight(today, v)
     setWeightText('')
-    setMsg({ ok: true, text: 'Записано' + (profile ? '. Норма в профиле пересчитана по новому весу.' : '') })
+    setMsg({ ok: true, text: tr("Записано") + (profile ? tr(". Норма в профиле пересчитана по новому весу.") : '') })
   }
 
   return (
@@ -58,32 +59,32 @@ export default function StatsScreen() {
           value={period}
           onChange={setPeriod}
           options={[
-            { value: '7', label: 'Неделя' },
-            { value: '30', label: 'Месяц' },
+            { value: '7', label: tr("Неделя") },
+            { value: '30', label: tr("Месяц") },
           ]}
         />
       </div>
 
       <div className="tiles">
         <div className="tile">
-          <div className="tile-label">В среднем в день</div>
+          <div className="tile-label">{tr("В среднем в день")}</div>
           <div className="tile-value">{avg === null ? '—' : fmt(avg)}</div>
-          <div className="tile-sub">{target ? `${unit} · норма ${fmt(target)}` : unit}</div>
+          <div className="tile-sub">{target ? `${unit} · ${tr('норма')} ${fmt(target)}` : unit}</div>
         </div>
         <div className="tile">
-          <div className="tile-label">Дней с записями</div>
+          <div className="tile-label">{tr("Дней с записями")}</div>
           <div className="tile-value">
-            {loggedDays} <span className="tile-of">из {period}</span>
+            {loggedDays} <span className="tile-of">{tr("из")} {period}</span>
           </div>
-          <div className="tile-sub">среднее — только по ним</div>
+          <div className="tile-sub">{tr("среднее — только по ним")}</div>
         </div>
       </div>
 
       <section className="section">
-        <h2 className="section-title">По дням</h2>
+        <h2 className="section-title">{tr("По дням")}</h2>
         <div className="card">
           <div className="metric-chips">
-            {([['kcal', 'Калории'], ['protein', 'Белки'], ['fat', 'Жиры'], ['carbs', 'Углеводы'], ['fiber', 'Клетчатка']] as [Metric, string][])
+            {([['kcal', tr("Калории")], ['protein', tr("Белки")], ['fat', tr("Жиры")], ['carbs', tr("Углеводы")], ['fiber', tr("Клетчатка")]] as [Metric, string][])
               .filter(([m]) => !(m === 'kcal' && prefs.hideCalories))
               .map(([m, label]) => (
                 <button key={m} className={'chip' + (metric === m ? ' on' : '')} onClick={() => setMetric(m)}>
@@ -95,11 +96,11 @@ export default function StatsScreen() {
         </div>
       </section>
 
-      <Section title="Вес сегодня">
-        <NumberRow label="Вес" value={weightText} onChange={setWeightText} unit="кг" placeholder={lastWeight ? fmt(lastWeight.weightKg, 1) : '70'} />
+      <Section title={tr("Вес сегодня")}>
+        <NumberRow label={tr("Вес")} value={weightText} onChange={setWeightText} unit={tr("кг")} placeholder={lastWeight ? fmt(lastWeight.weightKg, 1) : '70'} />
         <div className="row">
           <button className="link add" onClick={saveWeight}>
-            Записать вес
+            {tr("Записать вес")}
           </button>
         </div>
       </Section>
@@ -107,12 +108,12 @@ export default function StatsScreen() {
 
       <section className="section">
         <h2 className="section-title">
-          История веса
+          {tr("История веса")}
           {firstWeight && lastWeight && weights.length > 1 && (
             <>
               {' · '}
               {lastWeight.weightKg - firstWeight.weightKg > 0 ? '+' : ''}
-              {fmt(lastWeight.weightKg - firstWeight.weightKg, 1)} кг с {dayLabel(firstWeight.date)}
+              {fmt(lastWeight.weightKg - firstWeight.weightKg, 1)} {tr("кг с")} {dayLabel(firstWeight.date)}
             </>
           )}
         </h2>
@@ -127,13 +128,13 @@ export default function StatsScreen() {
               .map((w) => (
                 <div className="row" key={w.id}>
                   <span className="row-label">{dayLabel(w.date)}</span>
-                  <span className="row-value strong">{fmt(w.weightKg, 1)} кг</span>
+                  <span className="row-value strong">{fmt(w.weightKg, 1)} {tr("кг")}</span>
                   <button
                     className="link"
-                    aria-label="Удалить запись веса"
-                    onClick={() => confirm(`Удалить запись ${fmt(w.weightKg, 1)} кг (${dayLabel(w.date)})?`) && deleteWeight(w.id)}
+                    aria-label={tr("Удалить запись веса")}
+                    onClick={() => confirm(tr('Удалить запись {w} кг ({d})?', { w: fmt(w.weightKg, 1), d: dayLabel(w.date) })) && deleteWeight(w.id)}
                   >
-                    Удалить
+                    {tr("Удалить")}
                   </button>
                 </div>
               ))}

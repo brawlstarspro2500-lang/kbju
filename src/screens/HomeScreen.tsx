@@ -1,3 +1,5 @@
+import { locale } from '../i18n'
+import { tr } from '../i18n'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type MealType } from '../db/db'
@@ -34,7 +36,7 @@ export default function HomeScreen({ go, openAssistant, openDay }: { go: (t: Tab
   if (profile === undefined || entries === undefined) return null
 
   const eaten = sumEntries(entries)
-  const dateTitle = parseDateStr(today).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })
+  const dateTitle = parseDateStr(today).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })
   const showRing = prefs.showTargets && profile
 
   return (
@@ -43,7 +45,7 @@ export default function HomeScreen({ go, openAssistant, openDay }: { go: (t: Tab
         <button className="muted home-date as-plain" onClick={() => setCalendar(true)}>
           {dateTitle} ▾
         </button>
-        <h1 className="large-title flush">Сегодня</h1>
+        <h1 className="large-title flush">{tr("Сегодня")}</h1>
       </header>
       <WeekStrip today={today} onPick={openDay} onMore={() => setCalendar(true)} />
 
@@ -53,10 +55,10 @@ export default function HomeScreen({ go, openAssistant, openDay }: { go: (t: Tab
         prefs.showTargets &&
         profile === null && (
           <div className="card empty">
-            <p className="empty-title">Добро пожаловать!</p>
-            <p className="muted">Заполните профиль в Настройках, чтобы видеть норму калорий и БЖУ. Это необязательно.</p>
+            <p className="empty-title">{tr("Добро пожаловать!")}</p>
+            <p className="muted">{tr("Заполните профиль в Настройках, чтобы видеть норму калорий и БЖУ. Это необязательно.")}</p>
             <button className="btn" onClick={() => go('settings')}>
-              Заполнить профиль
+              {tr("Заполнить профиль")}
             </button>
           </div>
         )
@@ -77,10 +79,10 @@ export default function HomeScreen({ go, openAssistant, openDay }: { go: (t: Tab
 
       <div className="ai-row">
         <button className="btn photo-cta" onClick={() => go('scanner')}>
-          📷 ИИ-сканер
+          {tr("📷 ИИ-сканер")}
         </button>
         <button className="btn photo-cta secondary-strong" onClick={openAssistant}>
-          💬 Помощник
+          {tr("💬 Помощник")}
         </button>
       </div>
 
@@ -89,7 +91,7 @@ export default function HomeScreen({ go, openAssistant, openDay }: { go: (t: Tab
       <RecentDishes today={today} hideKcal={prefs.hideCalories} />
 
       <section className="section">
-        <h2 className="section-title">Приёмы пищи</h2>
+        <h2 className="section-title">{tr("Приёмы пищи")}</h2>
         <div className="group">
           {MEALS.map((m) => {
             const items = entries.filter((e) => e.meal === (m.id as MealType))
@@ -98,9 +100,9 @@ export default function HomeScreen({ go, openAssistant, openDay }: { go: (t: Tab
               <button key={m.id} className="row item entry" onClick={() => go('diary')}>
                 <span className="item-main">
                   <span className="item-name">{m.label}</span>
-                  <span className="item-sub">{items.length ? items.map((e) => e.name).join(', ') : 'пока пусто'}</span>
+                  <span className="item-sub">{items.length ? items.map((e) => e.name).join(', ') : tr("пока пусто")}</span>
                 </span>
-                {items.length > 0 && <span className="entry-kcal">{prefs.hideCalories ? `Б ${fmt(t.protein)}` : fmt(t.kcal)}</span>}
+                {items.length > 0 && <span className="entry-kcal">{prefs.hideCalories ? `${tr('Б')} ${fmt(t.protein)}` : fmt(t.kcal)}</span>}
               </button>
             )
           })}

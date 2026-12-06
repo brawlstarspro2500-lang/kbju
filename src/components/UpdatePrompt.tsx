@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useEffect } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { checkForUpdate, setRegistration } from '../lib/updates'
@@ -31,12 +32,12 @@ export default function UpdatePrompt() {
   if (!needRefresh) return null
   return (
     <div className="toast">
-      <span>Доступна новая версия</span>
+      <span>{tr("Доступна новая версия")}</span>
       <button className="link" onClick={() => setNeedRefresh(false)}>
-        Позже
+        {tr("Позже")}
       </button>
       <button className="btn small" onClick={() => updateServiceWorker(true)}>
-        Обновить
+        {tr("Обновить")}
       </button>
     </div>
   )

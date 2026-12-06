@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 // Оценка дня 1–100: насколько полезно вы питались. Не зависит от провайдера ИИ.
 import { AiError } from './types'
 
@@ -10,6 +11,7 @@ export interface DayScoreInput {
   items: { meal: string; name: string; grams: number; kcal: number }[]
   waterMl?: number
   waterGoalMl?: number
+  lang?: 'ru' | 'en'
 }
 
 export interface DayScoreResult {
@@ -31,6 +33,7 @@ export function scorePrompt(d: DayScoreInput): string {
     d.waterGoalMl ? `Вода: ${r(d.waterMl ?? 0)} из ${r(d.waterGoalMl)} мл.` : '',
     'Что съедено:',
     lines || '- ничего не записано',
+    d.lang === 'en' ? 'Write summary and tips in English.' : '',
   ]
     .filter(Boolean)
     .join('\n')
@@ -76,8 +79,8 @@ export function entriesHash(items: { name: string; grams: number }[], extra = ''
 }
 
 export function scoreLabel(score: number): string {
-  if (score >= 90) return 'Отлично'
-  if (score >= 70) return 'Хорошо'
-  if (score >= 50) return 'Средне'
-  return 'Есть над чем поработать'
+  if (score >= 90) return tr('Отлично')
+  if (score >= 70) return tr('Хорошо')
+  if (score >= 50) return tr('Средне')
+  return tr('Есть над чем поработать')
 }

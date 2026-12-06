@@ -1,5 +1,6 @@
 // Поиск товара по штрихкоду в Open Food Facts — открытой бесплатной базе продуктов.
 // https://world.openfoodfacts.org — регистрация и ключ не нужны.
+import { tr } from '../i18n'
 import type { Per100 } from './food'
 import { validatePer100 } from './food'
 
@@ -31,7 +32,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10
 
 /** Разбор ответа Open Food Facts. Ничего не доверяем: проверяем типы и диапазоны. */
 export function parseOffResponse(json: unknown, barcode: string): OffResult {
-  if (!json || typeof json !== 'object') return { status: 'error', message: 'Непонятный ответ от Open Food Facts' }
+  if (!json || typeof json !== 'object') return { status: 'error', message: tr("Непонятный ответ от Open Food Facts") }
   const j = json as Record<string, unknown>
   if (j.status === 0 || j.status === 'failure' || !j.product || typeof j.product !== 'object') return { status: 'not_found' }
   const p = j.product as Record<string, unknown>
@@ -78,7 +79,7 @@ export function parseOffResponse(json: unknown, barcode: string): OffResult {
 /** Запрос в Open Food Facts. Понятные ошибки: нет интернета, сервер не отвечает. */
 export async function fetchOff(barcode: string, fetchFn: typeof fetch = fetch, timeoutMs = 10000): Promise<OffResult> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false)
-    return { status: 'error', message: 'Нет интернета. Поиск по штрихкоду работает только онлайн — можно ввести продукт вручную.' }
+    return { status: 'error', message: tr("Нет интернета. Поиск по штрихкоду работает только онлайн — можно ввести продукт вручную.") }
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
   try {
@@ -87,11 +88,11 @@ export async function fetchOff(barcode: string, fetchFn: typeof fetch = fetch, t
       { signal: ctrl.signal },
     )
     if (res.status === 404) return { status: 'not_found' }
-    if (!res.ok) return { status: 'error', message: `Open Food Facts временно не отвечает (код ${res.status}). Попробуйте позже.` }
+    if (!res.ok) return { status: 'error', message: tr('Open Food Facts временно не отвечает (код {c}). Попробуйте позже.', { c: res.status }) }
     return parseOffResponse(await res.json(), barcode)
   } catch (e) {
-    if ((e as Error).name === 'AbortError') return { status: 'error', message: 'Open Food Facts не ответил за 10 секунд. Проверьте интернет.' }
-    return { status: 'error', message: 'Не удалось связаться с Open Food Facts. Проверьте интернет.' }
+    if ((e as Error).name === 'AbortError') return { status: 'error', message: tr("Open Food Facts не ответил за 10 секунд. Проверьте интернет.") }
+    return { status: 'error', message: tr("Не удалось связаться с Open Food Facts. Проверьте интернет.") }
   } finally {
     clearTimeout(timer)
   }
@@ -148,7 +149,7 @@ export function parseOffSearch(json: unknown): OffSearchItem[] {
 export async function searchOff(query: string, fetchFn: typeof fetch = fetch, timeoutMs = 8000): Promise<{ results: OffSearchItem[] } | { error: string }> {
   const q = query.trim().slice(0, 100)
   if (!q) return { results: [] }
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return { error: 'нет интернета' }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return { error: tr("нет интернета") }
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
   try {
@@ -159,7 +160,7 @@ export async function searchOff(query: string, fetchFn: typeof fetch = fetch, ti
     if (!res.ok) return { error: `Open Food Facts ответил кодом ${res.status}` }
     return { results: parseOffSearch(await res.json()) }
   } catch {
-    return { error: 'Open Food Facts не ответил' }
+    return { error: tr("Open Food Facts не ответил") }
   } finally {
     clearTimeout(timer)
   }

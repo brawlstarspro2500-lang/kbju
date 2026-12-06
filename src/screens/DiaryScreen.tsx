@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useState } from 'react'
 import MonthCalendar from '../components/MonthCalendar'
 import ProductsScreen from './ProductsScreen'
@@ -38,20 +39,20 @@ export default function DiaryScreen({ date, setDate }: { date: string; setDate: 
   return (
     <>
       <header className="day-nav">
-        <button className="nav-arrow" onClick={() => setDate(addDays(date, -1))} aria-label="Предыдущий день">
+        <button className="nav-arrow" onClick={() => setDate(addDays(date, -1))} aria-label={tr("Предыдущий день")}>
           ‹
         </button>
         <div className="day-title">
-          <button className="day-label as-link" onClick={() => setCalendar(true)} aria-label="Открыть календарь">
+          <button className="day-label as-link" onClick={() => setCalendar(true)} aria-label={tr("Открыть календарь")}>
             {dayLabel(date, today)} ▾
           </button>
           {date !== today && (
             <button className="link small" onClick={() => setDate(today)}>
-              к сегодня
+              {tr("к сегодня")}
             </button>
           )}
         </div>
-        <button className="nav-arrow" onClick={() => setDate(addDays(date, 1))} aria-label="Следующий день">
+        <button className="nav-arrow" onClick={() => setDate(addDays(date, 1))} aria-label={tr("Следующий день")}>
           ›
         </button>
       </header>
@@ -61,15 +62,15 @@ export default function DiaryScreen({ date, setDate }: { date: string; setDate: 
           value={view}
           onChange={setView}
           options={[
-            { value: 'log', label: 'Записи' },
-            { value: 'products', label: 'Мои продукты' },
+            { value: 'log', label: tr("Записи") },
+            { value: 'products', label: tr("Мои продукты") },
           ]}
         />
       </div>
       {view === 'products' && <ProductsScreen embedded />}
       {view === 'log' && (
         <div className="day-chip muted">
-          {prefs.hideCalories ? `Б ${fmt(eaten.protein)} · Ж ${fmt(eaten.fat)} · У ${fmt(eaten.carbs)} г` : `${u.energy(eaten.kcal)} · Б ${fmt(eaten.protein)} · Ж ${fmt(eaten.fat)} · У ${fmt(eaten.carbs)} г`}
+          {`${prefs.hideCalories ? '' : u.energy(eaten.kcal) + ' · '}${tr('Б')} ${fmt(eaten.protein)} · ${tr('Ж')} ${fmt(eaten.fat)} · ${tr('У')} ${fmt(eaten.carbs)} ${tr('г')}`}
         </div>
       )}
 
@@ -85,7 +86,7 @@ export default function DiaryScreen({ date, setDate }: { date: string; setDate: 
             </div>
             {items.length > 0 && (
               <div className="meal-macros">
-                Б {fmt(total.protein)} г · Ж {fmt(total.fat)} г · У {fmt(total.carbs)} г
+                {tr("Б")} {fmt(total.protein)} {tr("г · Ж")} {fmt(total.fat)} {tr("г · У")} {fmt(total.carbs)} {tr("г")}
               </div>
             )}
             <div className="group">
@@ -97,10 +98,10 @@ export default function DiaryScreen({ date, setDate }: { date: string; setDate: 
                       <span className="item-name">
                         {e.name}
                         {e.approx && <span className="badge">≈</span>}
-                        {e.demo && <span className="badge demo">ДЕМО</span>}
+                        {e.demo && <span className="badge demo">{tr("ДЕМО")}</span>}
                       </span>
                       <span className="item-sub">
-                        {u.mass(e.grams)} · Б {fmt(m.protein, 1)} · Ж {fmt(m.fat, 1)} · У {fmt(m.carbs, 1)}{m.fiber ? ` · К ${fmt(m.fiber, 1)}` : ""}
+                        {u.mass(e.grams)} {tr("· Б")} {fmt(m.protein, 1)} {tr("· Ж")} {fmt(m.fat, 1)} {tr("· У")} {fmt(m.carbs, 1)}{m.fiber ? ` · ${tr("К")} ${fmt(m.fiber, 1)}` : ""}
                       </span>
                     </span>
                     {!prefs.hideCalories && <span className="entry-kcal">{u.energyNum(m.kcal)}</span>}
@@ -109,7 +110,7 @@ export default function DiaryScreen({ date, setDate }: { date: string; setDate: 
               })}
               <div className="row meal-actions">
                 <button className="link add" onClick={() => setAdding(meal.id)}>
-                  + Добавить
+                  {tr("+ Добавить")}
                 </button>
                 {canRepeat && (
                   <button
@@ -124,9 +125,9 @@ export default function DiaryScreen({ date, setDate }: { date: string; setDate: 
                         setCopying(false)
                       }
                     }}
-                    title="Скопировать этот приём пищи с предыдущего дня"
+                    title={tr("Скопировать этот приём пищи с предыдущего дня")}
                   >
-                    ↻ Как {date === today ? 'вчера' : 'в прошлый день'}
+                    {tr("↻ Как")} {date === today ? tr("вчера") : tr("в прошлый день")}
                   </button>
                 )}
               </div>

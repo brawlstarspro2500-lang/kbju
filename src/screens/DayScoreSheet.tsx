@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { AiError } from '../ai'
@@ -55,7 +56,7 @@ export default function DayScoreSheet({ date, entries, profile, onClose }: { dat
       const keys = Object.keys(next).sort().slice(-60)
       await setSetting('dayScores', Object.fromEntries(keys.map((k) => [k, next[k]])))
     } catch (e) {
-      setError(e instanceof AiError ? e.message : 'Не удалось получить оценку. Попробуйте ещё раз.')
+      setError(e instanceof AiError ? e.message : tr("Не удалось получить оценку. Попробуйте ещё раз."))
     } finally {
       setBusy(false)
     }
@@ -66,38 +67,38 @@ export default function DayScoreSheet({ date, entries, profile, onClose }: { dat
       <span className="row-label">{label}</span>
       <span className="row-value strong">
         {fmt(eaten)}
-        {target ? ` из ${fmt(target)}` : ''} {unit}
+        {target ? ` ${tr('из')} ${fmt(target)}` : ''} {unit}
       </span>
       {target ? <span className="row-unit muted">{fmt((eaten / target) * 100)}%</span> : null}
     </div>
   )
 
   return (
-    <Sheet title={`Итоги · ${dayLabel(date)}`} onClose={onClose} closeLabel="Закрыть">
+    <Sheet title={`${tr('Итоги')} · ${dayLabel(date)}`} onClose={onClose} closeLabel={tr("Закрыть")}>
       <section className="section">
-        <h2 className="section-title">КБЖУ за день</h2>
+        <h2 className="section-title">{tr("КБЖУ за день")}</h2>
         <div className="group">
-          {row('Калории', totals.kcal, tgt?.kcal, 'ккал')}
-          {row('Белки', totals.protein, tgt?.protein, 'г')}
-          {row('Жиры', totals.fat, tgt?.fat, 'г')}
-          {row('Углеводы', totals.carbs, tgt?.carbs, 'г')}
-          {row('Клетчатка', totals.fiber ?? 0, undefined, 'г')}
-          {features?.water && row('Вода', waterMl ?? 0, features.waterGoalMl, 'мл')}
+          {row(tr("Калории"), totals.kcal, tgt?.kcal, tr("ккал"))}
+          {row(tr("Белки"), totals.protein, tgt?.protein, tr("г"))}
+          {row(tr("Жиры"), totals.fat, tgt?.fat, tr("г"))}
+          {row(tr("Углеводы"), totals.carbs, tgt?.carbs, tr("г"))}
+          {row(tr("Клетчатка"), totals.fiber ?? 0, undefined, tr("г"))}
+          {features?.water && row(tr("Вода"), waterMl ?? 0, features.waterGoalMl, tr("мл"))}
         </div>
       </section>
 
       {prefs.showScore && (
       <section className="section">
-        <h2 className="section-title">Насколько полезно</h2>
+        <h2 className="section-title">{tr("Насколько полезно")}</h2>
         {entries.length === 0 ? (
-          <p className="muted center pad">За этот день ещё нет записей.</p>
+          <p className="muted center pad">{tr("За этот день ещё нет записей.")}</p>
         ) : fresh ? (
           <div className="card score">
             <div className="score-top">
               <div className="score-num">{fresh.score}</div>
               <div>
                 <div className="score-label">{scoreLabel(fresh.score)}</div>
-                <div className="muted small">из 100{isToday ? ' · день ещё не закончился, оценка предварительная' : ''}</div>
+                <div className="muted small">{tr("из 100")}{isToday ? tr(" · день ещё не закончился, оценка предварительная") : ''}</div>
               </div>
             </div>
             {fresh.summary && <p>{fresh.summary}</p>}
@@ -108,25 +109,25 @@ export default function DayScoreSheet({ date, entries, profile, onClose }: { dat
                 ))}
               </ul>
             )}
-            <p className="muted small">Оценка ИИ — ориентир, а не медицинская рекомендация.</p>
+            <p className="muted small">{tr("Оценка ИИ — ориентир, а не медицинская рекомендация.")}</p>
           </div>
         ) : (
           <div className="card">
-            {cached && <p className="muted small">Записи изменились с прошлой оценки — оцените заново.</p>}
+            {cached && <p className="muted small">{tr("Записи изменились с прошлой оценки — оцените заново.")}</p>}
             <p className="muted">
-              ИИ посмотрит, что вы ели, и оценит день от 1 до 100: качество продуктов, баланс КБЖУ, норму калорий
-              {features?.water ? ' и воду' : ''}. Названия блюд и цифры дня отправляются в Google Gemini.
+              {tr("ИИ посмотрит, что вы ели, и оценит день от 1 до 100: качество продуктов, баланс КБЖУ, норму калорий")}
+              {features?.water ? tr(" и воду") : ''}{tr(". Названия блюд и цифры дня отправляются в Google Gemini.")}
             </p>
-            {!key && <p className="error-text">Нужен ИИ: Настройки → ИИ (Gemini — бесплатно).</p>}
+            {!key && <p className="error-text">{tr("Нужен ИИ: Настройки → ИИ (Gemini — бесплатно).")}</p>}
             {error && <p className="error-text">{error}</p>}
             <button className="btn wide" onClick={rate} disabled={!key || busy}>
-              {busy ? 'Оцениваем…' : 'Оценить день'}
+              {busy ? tr("Оцениваем…") : tr("Оценить день")}
             </button>
           </div>
         )}
         {fresh && (
           <button className="link small" onClick={rate} disabled={!key || busy}>
-            {busy ? 'Оцениваем…' : 'Оценить заново'}
+            {busy ? tr("Оцениваем…") : tr("Оценить заново")}
           </button>
         )}
       </section>

@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import type { Macros } from '../lib/nutrition'
 import { fmt } from '../lib/num'
 import { useCountUp } from '../design/motion'
@@ -7,7 +8,7 @@ import { energyValue } from '../settings/units'
 /** Общий КБЖУ: крупные цифры в одну строку. */
 export default function DayTotal({
   total,
-  title = 'Итого за день',
+  title = tr("Итого за день"),
   approx,
   onOpen,
   score,
@@ -33,7 +34,7 @@ export default function DayTotal({
     <div className="day-total" aria-label={title}>
       <div className="day-total-title">
         {title}
-        {approx && <span className="badge">есть примерные значения</span>}
+        {approx && <span className="badge">{tr("есть примерные значения")}</span>}
       </div>
       <div className={'day-total-grid' + (hideKcal ? ' four' : ' five')}>
         {!hideKcal && (
@@ -42,7 +43,7 @@ export default function DayTotal({
               {pre}
               {fmt(kcal)}
             </b>
-            <span>{eu === 'kj' ? 'кДж' : 'ккал'}</span>
+            <span>{eu === 'kj' ? tr("кДж") : tr("ккал")}</span>
           </div>
         )}
         <div>
@@ -50,33 +51,33 @@ export default function DayTotal({
             {pre}
             {fmt(protein)}
           </b>
-          <span>белки, г</span>
+          <span>{tr("белки, г")}</span>
         </div>
         <div>
           <b style={{ color: 'var(--fat)' }}>
             {pre}
             {fmt(fat)}
           </b>
-          <span>жиры, г</span>
+          <span>{tr("жиры, г")}</span>
         </div>
         <div>
           <b style={{ color: 'var(--carbs)' }}>
             {pre}
             {fmt(carbs)}
           </b>
-          <span>углев., г</span>
+          <span>{tr("углев., г")}</span>
         </div>
         <div>
           <b style={{ color: 'var(--fiber)' }}>
             {pre}
             {fmt(fiber)}
           </b>
-          <span>клетч., г</span>
+          <span>{tr("клетч., г")}</span>
         </div>
       </div>
       {onOpen && (
         <button className="link small day-total-more" onClick={onOpen}>
-          {score ? `Оценка дня: ${score}/100 →` : showScore ? 'Итоги и оценка дня от 1 до 100 →' : 'Итоги дня →'}
+          {score ? tr('Оценка дня: {s}/100 →', { s: score }) : showScore ? tr("Итоги и оценка дня от 1 до 100 →") : tr("Итоги дня →")}
         </button>
       )}
     </div>
