@@ -3,7 +3,7 @@ import { useSetting } from './db/hooks'
 import HomeScreen from './screens/HomeScreen'
 import DiaryScreen from './screens/DiaryScreen'
 import ScannerScreen from './screens/ScannerScreen'
-import StatsScreen from './screens/StatsScreen'
+import AnalyticsScreen from './screens/AnalyticsScreen'
 import ProfileScreen from './screens/ProfileScreen'
 import AssistantScreen, { EMPTY_CHAT, type ChatState } from './screens/AssistantScreen'
 import UpdatePrompt from './components/UpdatePrompt'
@@ -97,7 +97,7 @@ export default function App() {
             )}
             {tab === 'diary' && <DiaryScreen date={diaryDate} setDate={setDiaryDate} />}
             {tab === 'scanner' && <ScannerScreen openAssistant={openAssistant} />}
-            {tab === 'analytics' && <StatsScreen />}
+            {tab === 'analytics' && <AnalyticsScreen />}
             {tab === 'settings' && <ProfileScreen />}
           </>
         )}

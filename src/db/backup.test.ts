@@ -107,6 +107,18 @@ describe('резервная копия', () => {
     expect(() => parseBackup(JSON.stringify({ app: 'kbju', format: 99, data: {} }))).toThrow(/более новой/)
   })
 
+  it('фото по умолчанию не попадает в копию, по желанию — попадает', async () => {
+    await addEntry({ date: '2026-12-05', meal: 'lunch', name: 'С фото', grams: 100, per100, photo: 'data:image/jpeg;base64,AAAA' })
+    expect(JSON.stringify(await exportAll())).not.toContain('data:image')
+    const withPhotos = JSON.stringify(await exportAll(new Date(), { includePhotos: true }))
+    expect(withPhotos).toContain('data:image/jpeg')
+    expect(parseBackup(withPhotos).data.entries[0].photo).toBe('data:image/jpeg;base64,AAAA')
+  })
+  it('чужое «фото» (не картинка) отбрасывается при загрузке', () => {
+    const f = buildBackup({ settings: [], foods: [], dishes: [], entries: [], weights: [], water: [] })
+    const bad = { ...f, data: { ...f.data, entries: [{ id: 'a', date: '2026-12-05', meal: 'lunch', name: 'x', grams: 1, per100, createdAt: 1, photo: 'javascript:alert(1)' }] } }
+    expect(parseBackup(JSON.stringify(bad)).data.entries).toHaveLength(0)
+  })
   it('имя файла', () => {
     expect(backupFileName(new Date(2026, 11, 5))).toBe('kbju-backup-2026-12-05.json')
   })

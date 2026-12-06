@@ -18,7 +18,7 @@ describe('статистика по дням', () => {
     expect(days[1].kcal).toBeCloseTo(300)
     expect(days[1].protein).toBeCloseTo(15)
     expect(days[3].kcal).toBeCloseTo(400)
-    expect(days[0]).toMatchObject({ kcal: 0, logged: false })
+    expect(days[0]).toMatchObject({ kcal: 0, fiber: 0, logged: false })
   })
   it('среднее только по заполненным дням', () => {
     expect(averageKcal(days)).toBeCloseTo(350)

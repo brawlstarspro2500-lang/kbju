@@ -1,6 +1,8 @@
 import type { Macros } from '../lib/nutrition'
 import { fmt } from '../lib/num'
 import { useCountUp } from '../design/motion'
+import { usePrefs } from '../settings/prefs'
+import { energyValue } from '../settings/units'
 
 function Bar({ label, eaten, target, color }: { label: string; eaten: number; target: number; color: string }) {
   const pct = target > 0 ? Math.min(100, (eaten / target) * 100) : 0
@@ -28,7 +30,9 @@ export default function MacroSummary({ eaten: raw, target, hideKcal }: { eaten: 
   const eaten: Macros = { kcal: Math.round(raw.kcal), protein: Math.round(raw.protein), fat: Math.round(raw.fat), carbs: Math.round(raw.carbs) }
   const left = target.kcal - eaten.kcal
   const pct = target.kcal > 0 ? Math.min(1, eaten.kcal / target.kcal) : 0
-  const shownLeft = useCountUp(left)
+  const eu = usePrefs().energyUnit
+  const el = eu === 'kj' ? 'кДж' : 'ккал'
+  const shownLeft = useCountUp(energyValue(left, eu))
   const R = 52
   const C = 2 * Math.PI * R
   return (
@@ -56,11 +60,11 @@ export default function MacroSummary({ eaten: raw, target, hideKcal }: { eaten: 
         </svg>
         <div className="kcal-text">
           <div className="kcal-big">{fmt(Math.abs(shownLeft))}</div>
-          <div className="muted">{left >= 0 ? 'ккал осталось' : 'ккал сверх нормы'}</div>
+          <div className="muted">{left >= 0 ? `${el} осталось` : `${el} сверх нормы`}</div>
         </div>
       </div>
       <div className="kcal-line muted">
-        Съедено {fmt(eaten.kcal)} из {fmt(target.kcal)} ккал
+        Съедено {fmt(energyValue(eaten.kcal, eu))} из {fmt(energyValue(target.kcal, eu))} {el}
       </div>
       </>)}
       <div className="macros">

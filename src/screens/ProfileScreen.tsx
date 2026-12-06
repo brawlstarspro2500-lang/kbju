@@ -22,7 +22,7 @@ import AiSettings from '../components/AiSettings'
 import DataSection from '../components/DataSection'
 import FeaturesSection from '../components/FeaturesSection'
 import UpdateButton from '../components/UpdateButton'
-import { setPrefs, usePrefs, type Motion } from '../settings/prefs'
+import { setPrefs, usePrefs, type EnergyUnit, type MassUnit, type Motion } from '../settings/prefs'
 
 export default function ProfileScreen() {
   const profile = useSetting('profile')
@@ -65,6 +65,28 @@ export default function ProfileScreen() {
           />
         </div>
         <Toggle label="Тактильная отдача" checked={prefs.haptics} onChange={(v) => setPrefs({ haptics: v })} />
+      </Section>
+      <Section title="Единицы" footer="Влияет только на показ. Вес порций вводится в граммах.">
+        <div className="row">
+          <Segmented<EnergyUnit>
+            value={prefs.energyUnit}
+            onChange={(v) => setPrefs({ energyUnit: v })}
+            options={[
+              { value: 'kcal', label: 'ккал' },
+              { value: 'kj', label: 'кДж' },
+            ]}
+          />
+        </div>
+        <div className="row">
+          <Segmented<MassUnit>
+            value={prefs.massUnit}
+            onChange={(v) => setPrefs({ massUnit: v })}
+            options={[
+              { value: 'g', label: 'граммы' },
+              { value: 'oz', label: 'унции' },
+            ]}
+          />
+        </div>
       </Section>
       <h2 className="section-title settings-group">Профиль и норма</h2>
       <ProfileForm initial={profile} />

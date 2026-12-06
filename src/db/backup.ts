@@ -72,6 +72,7 @@ const validators: { [K in keyof BackupData]: (r: unknown) => boolean } = {
   },
   entries: (r) => {
     const o = r as Entry
+    if (o && o.photo !== undefined && !(typeof o.photo === 'string' && o.photo.startsWith('data:image/') && o.photo.length < 400_000)) return false
     return !!o && isStr(o.id) && isDate(o.date) && MEALS.includes(o.meal) && isStr(o.name) && isNum(o.grams) && o.grams > 0 && isPer100(o.per100)
   },
   weights: (r) => {
@@ -126,7 +127,7 @@ export function parseBackup(text: string): { data: BackupData; skipped: number; 
 
 // ---------- Работа с базой ----------
 
-export async function exportAll(now = new Date()): Promise<BackupFile> {
+export async function exportAll(now = new Date(), opts: { includePhotos?: boolean } = {}): Promise<BackupFile> {
   const [settings, foods, dishes, entries, weights, water] = await Promise.all([
     db.settings.toArray(),
     db.foods.toArray(),
@@ -135,7 +136,9 @@ export async function exportAll(now = new Date()): Promise<BackupFile> {
     db.weights.toArray(),
     db.water.toArray(),
   ])
-  return buildBackup({ settings, foods, dishes, entries, weights, water }, now)
+  // Фото — только если пользователь включил это в Настройках (иначе файл копии станет огромным).
+  const ents = opts.includePhotos ? entries : entries.map(({ photo: _p, ...e }) => e)
+  return buildBackup({ settings, foods, dishes, entries: ents, weights, water }, now)
 }
 
 /**

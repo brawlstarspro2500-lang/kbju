@@ -1,6 +1,8 @@
 import type { Macros } from '../lib/nutrition'
 import { fmt } from '../lib/num'
 import { useCountUp } from '../design/motion'
+import { usePrefs } from '../settings/prefs'
+import { energyValue } from '../settings/units'
 
 /** Общий КБЖУ: крупные цифры в одну строку. */
 export default function DayTotal({
@@ -21,7 +23,8 @@ export default function DayTotal({
   showScore?: boolean
 }) {
   const pre = approx ? '≈' : ''
-  const kcal = useCountUp(total.kcal)
+  const eu = usePrefs().energyUnit
+  const kcal = useCountUp(energyValue(total.kcal, eu))
   const protein = useCountUp(total.protein)
   const fat = useCountUp(total.fat)
   const carbs = useCountUp(total.carbs)
@@ -39,7 +42,7 @@ export default function DayTotal({
               {pre}
               {fmt(kcal)}
             </b>
-            <span>ккал</span>
+            <span>{eu === 'kj' ? 'кДж' : 'ккал'}</span>
           </div>
         )}
         <div>

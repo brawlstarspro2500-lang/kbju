@@ -4,7 +4,9 @@ import { db } from '../db/db'
 import { useSetting } from '../db/hooks'
 import { deleteWeight, setWeight } from '../db/repo'
 import { addDays, dayLabel, todayStr } from '../lib/date'
-import { averageKcal, dailyTotals } from '../lib/stats'
+import { averageOf, dailyTotals, type Metric } from '../lib/stats'
+import { usePrefs } from '../settings/prefs'
+import { energyValue } from '../settings/units'
 import { effectiveTargets } from '../lib/targets'
 import { fmt, parseNum } from '../lib/num'
 import KcalChart from '../components/KcalChart'
@@ -14,7 +16,9 @@ import { NumberRow, Section, Segmented } from '../components/ui'
 type Period = '7' | '30'
 
 export default function StatsScreen() {
+  const prefs = usePrefs()
   const [period, setPeriod] = useState<Period>('7')
+  const [metric, setMetric] = useState<Metric>(prefs.hideCalories ? 'protein' : 'kcal')
   const today = todayStr()
   const from = addDays(today, -(Number(period) - 1))
   const profile = useSetting('profile')
@@ -26,8 +30,15 @@ export default function StatsScreen() {
   if (entries === undefined || weights === undefined || profile === undefined) return null
 
   const days = dailyTotals(entries, from, today)
-  const avg = averageKcal(days)
-  const target = profile ? effectiveTargets(profile).kcal : null
+  const kj = metric === 'kcal' && prefs.energyUnit === 'kj'
+  const conv = (v: number) => (kj ? energyValue(v, 'kj') : v)
+  const unit = metric === 'kcal' ? (kj ? 'кДж' : 'ккал') : 'г'
+  const avgRaw = averageOf(days, metric)
+  const avg = avgRaw === null ? null : conv(avgRaw)
+  const t = profile && prefs.showTargets ? effectiveTargets(profile) : null
+  const target = t && metric !== 'fiber' ? conv(t[metric]) : null
+  const chartDays = days.map((d) => ({ ...d, kcal: conv(d[metric]) }))
+  const COLORS: Record<Metric, string> = { kcal: 'var(--accent)', protein: 'var(--protein)', fat: 'var(--fat)', carbs: 'var(--carbs)', fiber: 'var(--fiber)' }
   const loggedDays = days.filter((d) => d.logged).length
   const lastWeight = weights.length ? weights[weights.length - 1] : null
   const firstWeight = weights.length ? weights[0] : null
@@ -42,8 +53,6 @@ export default function StatsScreen() {
 
   return (
     <>
-      <header className="large-title">Аналитика</header>
-
       <div className="row flat">
         <Segmented<Period>
           value={period}
@@ -59,7 +68,7 @@ export default function StatsScreen() {
         <div className="tile">
           <div className="tile-label">В среднем в день</div>
           <div className="tile-value">{avg === null ? '—' : fmt(avg)}</div>
-          <div className="tile-sub">{target ? `ккал · норма ${fmt(target)}` : 'ккал'}</div>
+          <div className="tile-sub">{target ? `${unit} · норма ${fmt(target)}` : unit}</div>
         </div>
         <div className="tile">
           <div className="tile-label">Дней с записями</div>
@@ -71,9 +80,18 @@ export default function StatsScreen() {
       </div>
 
       <section className="section">
-        <h2 className="section-title">Калории по дням</h2>
+        <h2 className="section-title">По дням</h2>
         <div className="card">
-          <KcalChart key={period} days={days} target={target} />
+          <div className="metric-chips">
+            {([['kcal', 'Калории'], ['protein', 'Белки'], ['fat', 'Жиры'], ['carbs', 'Углеводы'], ['fiber', 'Клетчатка']] as [Metric, string][])
+              .filter(([m]) => !(m === 'kcal' && prefs.hideCalories))
+              .map(([m, label]) => (
+                <button key={m} className={'chip' + (metric === m ? ' on' : '')} onClick={() => setMetric(m)}>
+                  {label}
+                </button>
+              ))}
+          </div>
+          <KcalChart key={period + metric} days={chartDays} target={target} unit={unit} min={metric === 'kcal' ? 500 : 20} color={COLORS[metric]} />
         </div>
       </section>
 

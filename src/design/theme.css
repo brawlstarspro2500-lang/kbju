@@ -292,3 +292,15 @@ body {
 @keyframes pulse { to { box-shadow: 0 0 0 12px rgba(52, 227, 155, 0); } }
 .scan-cta { font-size: 18px; min-height: 56px; }
 .badge.demo { background: color-mix(in srgb, var(--fat) 25%, transparent); color: var(--fat); font-weight: 700; }
+.metric-chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; scrollbar-width: none; }
+.metric-chips::-webkit-scrollbar { display: none; }
+.metric-chips .chip { background: var(--fill); flex: none; padding: 6px 12px; min-height: 32px; font-size: 14px; }
+.chip.on { background: var(--accent-grad) !important; color: #fff; }
+.detail-photo { margin: 8px 0; border-radius: var(--radius-l); overflow: hidden; }
+.detail-photo img { width: 100%; display: block; max-height: 40vh; object-fit: cover; }
+.detail-head h2 { margin: 12px 0 4px; font-size: 24px; letter-spacing: -0.02em; }
+.detail-badges { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.detail-actions .btn { margin-top: 8px; }
+.hist-thumb { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; flex: none; }
+.freq-bar { display: block; height: 5px; border-radius: 3px; background: var(--fill); margin: 6px 0 2px; width: 100%; overflow: hidden; }
+.freq-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent-grad); }

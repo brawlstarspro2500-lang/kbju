@@ -28,6 +28,8 @@ export interface Prefs {
   saveThumbnails: boolean
   /** Тактильная отдача, где поддерживается. */
   haptics: boolean
+  /** Включать миниатюры фото в резервную копию (файл станет больше). */
+  backupPhotos: boolean
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -43,6 +45,7 @@ export const DEFAULT_PREFS: Prefs = {
   photoConsent: {},
   saveThumbnails: false,
   haptics: true,
+  backupPhotos: false,
 }
 
 const oneOf = <T extends string>(v: unknown, list: readonly T[], def: T): T => (list.includes(v as T) ? (v as T) : def)
@@ -68,6 +71,7 @@ export function mergePrefs(v: unknown): Prefs {
     photoConsent: consent,
     saveThumbnails: bool(p.saveThumbnails, DEFAULT_PREFS.saveThumbnails),
     haptics: bool(p.haptics, DEFAULT_PREFS.haptics),
+    backupPhotos: bool(p.backupPhotos, DEFAULT_PREFS.backupPhotos),
   }
 }
 

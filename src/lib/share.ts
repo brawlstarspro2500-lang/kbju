@@ -1,5 +1,6 @@
 import { setSetting } from '../db/db'
 import { backupFileName, exportAll } from '../db/backup'
+import { getPrefs } from '../settings/prefs'
 
 export interface PreparedBackup {
   file: File
@@ -9,7 +10,7 @@ export interface PreparedBackup {
 /** Собрать файл копии (чтение базы — асинхронно, поэтому делаем заранее). */
 export async function prepareBackup(): Promise<PreparedBackup> {
   const now = new Date()
-  const backup = await exportAll(now)
+  const backup = await exportAll(now, { includePhotos: (await getPrefs()).backupPhotos })
   const file = new File([JSON.stringify(backup, null, 1)], backupFileName(now), { type: 'application/json' })
   return { file, at: now.getTime() }
 }
@@ -23,6 +24,23 @@ export type ShareResult = 'shared' | 'downloaded' | 'cancelled' | 'needs_tap'
  * просит нажать ещё раз (файл уже готов, второй вызов идёт сразу).
  * Дата последней копии записывается только если файл действительно отдан.
  */
+/** Отдать любой файл (меню «Поделиться» на iPhone, иначе скачивание). */
+export async function deliverFile(file: File, allowDownloadFallback = false): Promise<ShareResult> {
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: file.name })
+      return 'shared'
+    } catch (e) {
+      const name = (e as Error).name
+      if (name === 'AbortError') return 'cancelled'
+      if (name !== 'NotAllowedError' && !allowDownloadFallback) throw e
+      if (!allowDownloadFallback) return 'needs_tap'
+    }
+  }
+  download(file)
+  return 'downloaded'
+}
+
 export async function deliverBackup(p: PreparedBackup, allowDownloadFallback = false): Promise<ShareResult> {
   if (navigator.canShare?.({ files: [p.file] })) {
     try {

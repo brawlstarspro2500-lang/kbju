@@ -14,13 +14,13 @@ function barPath(x: number, y: number, w: number, h: number) {
 }
 
 function niceStep(max: number) {
-  for (const s of [250, 500, 1000, 2000]) if (max / s <= 4) return s
+  for (const s of [5, 10, 25, 50, 100, 250, 500, 1000, 2000]) if (max / s <= 4) return s
   return 5000
 }
 
-export default function KcalChart({ days, target }: { days: DayTotal[]; target: number | null }) {
+export default function KcalChart({ days, target, unit = 'ккал', min = 500, color }: { days: DayTotal[]; target: number | null; unit?: string; min?: number; color?: string }) {
   const [sel, setSel] = useState<number | null>(null)
-  const max = Math.max(target ?? 0, ...days.map((d) => d.kcal), 500) * 1.08
+  const max = Math.max(target ?? 0, ...days.map((d) => d.kcal), min) * 1.08
   const step = niceStep(max)
   const innerW = W - PAD.left - PAD.right
   const innerH = H - PAD.top - PAD.bottom
@@ -38,7 +38,7 @@ export default function KcalChart({ days, target }: { days: DayTotal[]; target: 
       <div className="chart-readout" aria-live="polite">
         {selected ? (
           <>
-            <b>{fmt(selected.kcal)} ккал</b> · {dayLabel(selected.date)}
+            <b>{fmt(selected.kcal)} {unit}</b> · {dayLabel(selected.date)}
             {selected.logged ? ` · Б ${fmt(selected.protein)} · Ж ${fmt(selected.fat)} · У ${fmt(selected.carbs)}` : ' · нет записей'}
           </>
         ) : (
@@ -50,7 +50,7 @@ export default function KcalChart({ days, target }: { days: DayTotal[]; target: 
           <g key={t}>
             <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="grid" />
             <text x={PAD.left - 6} y={y(t) + 4} className="axis" textAnchor="end">
-              {t >= 1000 ? `${t / 1000}k` : t}
+              {t >= 10000 ? `${t / 1000}k` : t}
             </text>
           </g>
         ))}
@@ -59,7 +59,7 @@ export default function KcalChart({ days, target }: { days: DayTotal[]; target: 
           const h = Math.max(0, y(0) - y(d.kcal))
           return (
             <g key={d.date}>
-              {h > 0 && <path d={barPath(x, y(d.kcal), bw, h)} className={'bar-mark' + (sel === i ? ' sel' : '')} />}
+              {h > 0 && <path d={barPath(x, y(d.kcal), bw, h)} className={'bar-mark' + (sel === i ? ' sel' : '')} style={color ? { fill: color } : undefined} />}
               {i % labelEvery === 0 || i === days.length - 1 ? (
                 <text x={x + bw / 2} y={H - 6} className="axis" textAnchor="middle">
                   {days.length <= 7
@@ -88,7 +88,7 @@ export default function KcalChart({ days, target }: { days: DayTotal[]; target: 
       </svg>
       {target !== null && (
         <div className="chart-legend">
-          <span className="legend-dash" aria-hidden /> норма {fmt(target)} ккал
+          <span className="legend-dash" aria-hidden /> норма {fmt(target)} {unit}
         </div>
       )}
     </div>

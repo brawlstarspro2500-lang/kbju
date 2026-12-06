@@ -3,18 +3,20 @@ import MonthCalendar from '../components/MonthCalendar'
 import ProductsScreen from './ProductsScreen'
 import { Segmented } from '../components/ui'
 import { usePrefs } from '../settings/prefs'
+import { useUnits } from '../settings/units'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Entry, type MealType } from '../db/db'
 import { useSetting } from '../db/hooks'
-import { MEALS, copyMeal, deleteEntry, updateEntry } from '../db/repo'
+import { MEALS, copyMeal } from '../db/repo'
 import { macrosFor, sumEntries } from '../lib/food'
 import { addDays, dayLabel, todayStr } from '../lib/date'
 import { fmt } from '../lib/num'
 import AddFoodSheet from './AddFoodSheet'
-import PortionSheet from './PortionSheet'
+import EntryDetailSheet from './EntryDetailSheet'
 
 export default function DiaryScreen({ date, setDate }: { date: string; setDate: (d: string) => void }) {
   const prefs = usePrefs()
+  const u = useUnits()
   const [view, setView] = useState<'log' | 'products'>('log')
   const profile = useSetting('profile')
   const [copying, setCopying] = useState(false)
@@ -67,7 +69,7 @@ export default function DiaryScreen({ date, setDate }: { date: string; setDate: 
       {view === 'products' && <ProductsScreen embedded />}
       {view === 'log' && (
         <div className="day-chip muted">
-          {prefs.hideCalories ? `Б ${fmt(eaten.protein)} · Ж ${fmt(eaten.fat)} · У ${fmt(eaten.carbs)} г` : `${fmt(eaten.kcal)} ккал · Б ${fmt(eaten.protein)} · Ж ${fmt(eaten.fat)} · У ${fmt(eaten.carbs)} г`}
+          {prefs.hideCalories ? `Б ${fmt(eaten.protein)} · Ж ${fmt(eaten.fat)} · У ${fmt(eaten.carbs)} г` : `${u.energy(eaten.kcal)} · Б ${fmt(eaten.protein)} · Ж ${fmt(eaten.fat)} · У ${fmt(eaten.carbs)} г`}
         </div>
       )}
 
@@ -79,7 +81,7 @@ export default function DiaryScreen({ date, setDate }: { date: string; setDate: 
           <section className="section meal" key={meal.id}>
             <div className="meal-head">
               <h2>{meal.label}</h2>
-              <span className="muted">{items.length > 0 && !prefs.hideCalories ? `${fmt(total.kcal)} ккал` : ''}</span>
+              <span className="muted">{items.length > 0 && !prefs.hideCalories ? u.energy(total.kcal) : ''}</span>
             </div>
             {items.length > 0 && (
               <div className="meal-macros">
@@ -98,10 +100,10 @@ export default function DiaryScreen({ date, setDate }: { date: string; setDate: 
                         {e.demo && <span className="badge demo">ДЕМО</span>}
                       </span>
                       <span className="item-sub">
-                        {fmt(e.grams)} г · Б {fmt(m.protein, 1)} · Ж {fmt(m.fat, 1)} · У {fmt(m.carbs, 1)}{m.fiber ? ` · К ${fmt(m.fiber, 1)}` : ""}
+                        {u.mass(e.grams)} · Б {fmt(m.protein, 1)} · Ж {fmt(m.fat, 1)} · У {fmt(m.carbs, 1)}{m.fiber ? ` · К ${fmt(m.fiber, 1)}` : ""}
                       </span>
                     </span>
-                    {!prefs.hideCalories && <span className="entry-kcal">{fmt(m.kcal)}</span>}
+                    {!prefs.hideCalories && <span className="entry-kcal">{u.energyNum(m.kcal)}</span>}
                   </button>
                 )
               })}
@@ -135,20 +137,7 @@ export default function DiaryScreen({ date, setDate }: { date: string; setDate: 
 
       {calendar && <MonthCalendar value={date} onPick={(d) => { setDate(d); setCalendar(false) }} onClose={() => setCalendar(false)} />}
       {adding && <AddFoodSheet date={date} meal={adding} onClose={() => setAdding(null)} />}
-      {editing && (
-        <PortionSheet
-          title="Запись"
-          name={editing.name}
-          per100={editing.per100}
-          initialGrams={editing.grams}
-          meal={editing.meal}
-          approx={editing.approx}
-          saveLabel="Сохранить"
-          onClose={() => setEditing(null)}
-          onSave={(grams, meal) => updateEntry(editing.id, { grams, meal })}
-          onDelete={() => deleteEntry(editing.id)}
-        />
-      )}
+      {editing && <EntryDetailSheet entry={editing} onClose={() => setEditing(null)} />}
     </>
   )
 }
