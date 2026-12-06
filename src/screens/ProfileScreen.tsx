@@ -21,6 +21,7 @@ import { NumberRow, Section, Segmented, Toggle } from '../components/ui'
 import AiSettings from '../components/AiSettings'
 import DataSection from '../components/DataSection'
 import FeaturesSection from '../components/FeaturesSection'
+import UpdateButton from '../components/UpdateButton'
 
 export default function ProfileScreen() {
   const profile = useSetting('profile')
@@ -33,6 +34,7 @@ export default function ProfileScreen() {
       <FeaturesSection />
       <AiSettings />
       <DataSection />
+      <UpdateButton />
       <p className="muted small center version">
         Версия {__APP_VERSION__} · сборка {new Date(__BUILD_TIME__).toLocaleString('ru-RU')}
       </p>
