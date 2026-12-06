@@ -1,5 +1,6 @@
 import type { Macros } from '../lib/nutrition'
 import { fmt } from '../lib/num'
+import { useCountUp } from '../design/motion'
 
 function Bar({ label, eaten, target, color }: { label: string; eaten: number; target: number; color: string }) {
   const pct = target > 0 ? Math.min(100, (eaten / target) * 100) : 0
@@ -27,6 +28,7 @@ export default function MacroSummary({ eaten: raw, target, hideKcal }: { eaten: 
   const eaten: Macros = { kcal: Math.round(raw.kcal), protein: Math.round(raw.protein), fat: Math.round(raw.fat), carbs: Math.round(raw.carbs) }
   const left = target.kcal - eaten.kcal
   const pct = target.kcal > 0 ? Math.min(1, eaten.kcal / target.kcal) : 0
+  const shownLeft = useCountUp(left)
   const R = 52
   const C = 2 * Math.PI * R
   return (
@@ -34,6 +36,13 @@ export default function MacroSummary({ eaten: raw, target, hideKcal }: { eaten: 
       {!hideKcal && (<>
       <div className="kcal">
         <svg viewBox="0 0 120 120" className="ring" aria-hidden>
+          <defs>
+            <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#34e39b" />
+              <stop offset="0.55" stopColor="#16c46a" />
+              <stop offset="1" stopColor="#0ea5e9" />
+            </linearGradient>
+          </defs>
           <circle cx="60" cy="60" r={R} className="ring-bg" />
           <circle
             cx="60"
@@ -46,7 +55,7 @@ export default function MacroSummary({ eaten: raw, target, hideKcal }: { eaten: 
           />
         </svg>
         <div className="kcal-text">
-          <div className="kcal-big">{fmt(Math.abs(left))}</div>
+          <div className="kcal-big">{fmt(Math.abs(shownLeft))}</div>
           <div className="muted">{left >= 0 ? 'ккал осталось' : 'ккал сверх нормы'}</div>
         </div>
       </div>

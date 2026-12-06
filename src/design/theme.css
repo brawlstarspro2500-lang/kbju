@@ -1,0 +1,208 @@
+/* ==========================================================================
+   Дизайн-система «КБЖУ»: футуристичный минимализм, мягкие градиенты, стекло.
+   Подключается ПОСЛЕ styles.css и переопределяет токены. Классы компонентов прежние.
+   ========================================================================== */
+
+:root {
+  /* Отступы и радиусы */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
+  --radius-s: 12px; --radius-m: 18px; --radius-l: 24px; --radius-xl: 32px;
+  /* Движение: пружина через linear() (Safari 17.2+), иначе обычная кривая */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: var(--ease-out);
+  --dur-fast: 160ms; --dur: 280ms; --dur-slow: 520ms;
+
+  /* Светлая тема */
+  --bg: #f3f5f8;
+  --card: rgba(255, 255, 255, 0.92);
+  --card-solid: #ffffff;
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --text: #0b0f17;
+  --muted: #6b7280;
+  --separator: rgba(15, 23, 42, 0.08);
+  --fill: rgba(15, 23, 42, 0.06);
+  --accent: #16c46a;
+  --accent-2: #0ea5e9;
+  --accent-text: #ffffff;
+  --accent-grad: linear-gradient(135deg, #34e39b 0%, #16c46a 45%, #0ea5a0 100%);
+  --link: #0a84ff;
+  --danger: #ff3b30;
+  --tabbar: rgba(250, 251, 253, 0.72);
+  --protein: #3b82f6;
+  --fat: #f59e0b;
+  --carbs: #a855f7;
+  --fiber: #14b8a6;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --glow: 0 0 0 transparent;
+  --ambient-1: rgba(52, 227, 155, 0.22);
+  --ambient-2: rgba(99, 102, 241, 0.14);
+  --ambient-3: rgba(14, 165, 233, 0.12);
+  color-scheme: light;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.4%, 1);
+  }
+}
+
+/* Тёмная: по системе или выбранная */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='amoled']) {
+    --bg: #0a0c11; --card: rgba(22, 25, 33, 0.92); --card-solid: #161921; --glass: rgba(18, 21, 28, 0.6);
+    --glass-border: rgba(255, 255, 255, 0.07); --text: #f5f7fa; --muted: #8b93a3; --separator: rgba(255, 255, 255, 0.07);
+    --fill: rgba(255, 255, 255, 0.07); --accent: #2fe08a; --accent-text: #04130b; --link: #4aa3ff; --danger: #ff5a52;
+    --tabbar: rgba(12, 14, 19, 0.72); --protein: #60a5fa; --fat: #fbbf24; --carbs: #c084fc; --fiber: #2dd4bf;
+    --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px rgba(0, 0, 0, 0.35);
+    --glow: 0 0 24px rgba(47, 224, 138, 0.35);
+    --ambient-1: rgba(47, 224, 138, 0.14); --ambient-2: rgba(99, 102, 241, 0.16); --ambient-3: rgba(14, 165, 233, 0.1);
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #0a0c11; --card: rgba(22, 25, 33, 0.92); --card-solid: #161921; --glass: rgba(18, 21, 28, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.07); --text: #f5f7fa; --muted: #8b93a3; --separator: rgba(255, 255, 255, 0.07);
+  --fill: rgba(255, 255, 255, 0.07); --accent: #2fe08a; --accent-text: #04130b; --link: #4aa3ff; --danger: #ff5a52;
+  --tabbar: rgba(12, 14, 19, 0.72); --protein: #60a5fa; --fat: #fbbf24; --carbs: #c084fc; --fiber: #2dd4bf;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px rgba(0, 0, 0, 0.35);
+  --glow: 0 0 24px rgba(47, 224, 138, 0.35);
+  --ambient-1: rgba(47, 224, 138, 0.14); --ambient-2: rgba(99, 102, 241, 0.16); --ambient-3: rgba(14, 165, 233, 0.1);
+  color-scheme: dark;
+}
+/* AMOLED: чистый чёрный — пиксели выключены, экономит батарею */
+:root[data-theme='amoled'] {
+  --bg: #000000; --card: #0b0b0d; --card-solid: #0b0b0d; --glass: rgba(0, 0, 0, 0.66);
+  --glass-border: rgba(255, 255, 255, 0.06); --text: #f5f7fa; --muted: #8a8f99; --separator: rgba(255, 255, 255, 0.06);
+  --fill: rgba(255, 255, 255, 0.07); --accent: #2fe08a; --accent-text: #021008; --link: #4aa3ff; --danger: #ff5a52;
+  --tabbar: rgba(0, 0, 0, 0.78); --protein: #60a5fa; --fat: #fbbf24; --carbs: #c084fc; --fiber: #2dd4bf;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --glow: 0 0 22px rgba(47, 224, 138, 0.4);
+  --ambient-1: rgba(47, 224, 138, 0.07); --ambient-2: rgba(99, 102, 241, 0.08); --ambient-3: transparent;
+  color-scheme: dark;
+}
+
+/* ===== Основа ===== */
+html, body { background: var(--bg); }
+body {
+  font-family: -apple-system, 'SF Pro Display', 'SF Pro Text', BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: -0.01em;
+  font-feature-settings: 'tnum' 0;
+}
+/* Фоновое свечение (один слой, без перерисовки при прокрутке) */
+.app::before {
+  content: ''; position: fixed; inset: -20vh -20vw; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(40vmax 40vmax at 10% 0%, var(--ambient-1), transparent 60%),
+    radial-gradient(38vmax 38vmax at 100% 20%, var(--ambient-2), transparent 60%),
+    radial-gradient(40vmax 40vmax at 50% 110%, var(--ambient-3), transparent 60%);
+}
+
+.large-title { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; }
+.section-title { letter-spacing: 0.06em; font-weight: 600; }
+
+/* Карточки: без тяжёлого blur — чтобы прокрутка на iPhone была плавной */
+.card, .group, .tile, .scan-tile {
+  background: var(--card);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+.group { border-radius: var(--radius-m); }
+.card { padding: 18px; }
+
+/* Стекло — только у панелей поверх контента */
+.tabbar, .sheet-bar, .chat-input, .toast {
+  background: var(--glass);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border-color: var(--glass-border);
+}
+
+/* Кнопки */
+.btn { border-radius: var(--radius-m); transition: transform var(--dur-fast) var(--spring), opacity var(--dur-fast); }
+.btn:not(.secondary):not(.secondary-strong):not(.danger-plain) { background: var(--accent-grad); color: #fff; box-shadow: var(--glow); }
+.btn:active, .chip:active, .scan-tile:active, .row.item:active { transform: scale(0.97); }
+.chip, .scan-tile, .row.item { transition: transform var(--dur-fast) var(--spring), background var(--dur-fast); }
+.btn.secondary, .btn.secondary-strong { background: var(--card); box-shadow: var(--shadow); }
+.btn.secondary-strong { border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); }
+
+/* Кольцо и полосы — мягкое свечение в тёмных темах */
+.ring-fg { stroke: url(#ring-grad); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 45%, transparent)); transition: stroke-dashoffset var(--dur-slow) var(--ease-out); }
+.ring-bg { stroke: var(--fill); }
+.bar { height: 7px; border-radius: 4px; }
+.bar-fill { transition: width var(--dur-slow) var(--ease-out); box-shadow: 0 0 10px color-mix(in srgb, currentColor 0%, transparent); }
+
+/* ===== Нижняя навигация: плавающая «капсула» с бегающим индикатором ===== */
+.tabbar {
+  left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 8px);
+  border-radius: 28px; border: 1px solid var(--glass-border); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  padding: 6px 6px; align-items: center;
+}
+.tab { position: relative; z-index: 1; min-height: 52px; transition: color var(--dur) var(--ease-out); }
+.tab .tab-icon { transition: transform var(--dur) var(--spring); }
+.tab.active:not(.tab-scan) .tab-icon { transform: translateY(-1px) scale(1.08); }
+.tab-indicator {
+  position: absolute; top: 6px; bottom: 6px; left: 6px; z-index: 0; border-radius: 22px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  transition: transform var(--dur) var(--spring), opacity var(--dur);
+}
+.tab-scan .tab-icon {
+  background: var(--accent-grad); box-shadow: var(--glow), 0 8px 22px rgba(22, 196, 106, 0.45), 0 0 0 5px var(--bg);
+  margin-top: -26px; transition: transform var(--dur) var(--spring), box-shadow var(--dur);
+}
+.tab-scan:active .tab-icon { transform: scale(0.92); }
+.tab-scan.active .tab-icon { transform: rotate(90deg); border-radius: 18px; } /* морфинг: круг → скруглённый квадрат */
+.screen { padding-bottom: calc(env(safe-area-inset-bottom) + 112px); }
+.chat-input { bottom: calc(env(safe-area-inset-bottom) + 80px); left: 12px; right: 12px; border-radius: 26px; border: 1px solid var(--glass-border); }
+.toast { bottom: calc(env(safe-area-inset-bottom) + 92px); }
+
+/* ===== Листы (sheets): мягкий подъём + размытие фона ===== */
+.sheet { animation: sheet-up var(--dur-slow) var(--spring); }
+@keyframes sheet-up { from { transform: translateY(40px) scale(0.985); opacity: 0; filter: blur(6px); } to { transform: none; opacity: 1; filter: none; } }
+
+/* ===== Появление контента экрана ===== */
+.screen > * { animation: rise var(--dur-slow) var(--ease-out) both; }
+.screen > *:nth-child(2) { animation-delay: 30ms; } .screen > *:nth-child(3) { animation-delay: 60ms; }
+.screen > *:nth-child(4) { animation-delay: 90ms; } .screen > *:nth-child(5) { animation-delay: 120ms; }
+.screen > *:nth-child(6) { animation-delay: 150ms; } .screen > *:nth-child(n + 7) { animation-delay: 180ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ===== Shimmer-загрузка ===== */
+.shimmer {
+  border-radius: var(--radius-s); min-height: 14px;
+  background: linear-gradient(100deg, var(--fill) 20%, color-mix(in srgb, var(--fill) 40%, transparent) 40%, var(--fill) 60%);
+  background-size: 200% 100%; animation: shimmer 1.3s linear infinite;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ===== Переходы между вкладками (View Transitions, Safari 18+) ===== */
+::view-transition-old(root) { animation: vt-out 180ms var(--ease-out) both; }
+::view-transition-new(root) { animation: vt-in 320ms var(--ease-out) both; }
+@keyframes vt-out { to { opacity: 0; filter: blur(4px); transform: scale(0.99); } }
+@keyframes vt-in { from { opacity: 0; filter: blur(4px); transform: scale(1.01); } }
+
+/* ===== Заставка при запуске ===== */
+#splash {
+  position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+  background: var(--bg); transition: opacity 420ms var(--ease-out), filter 420ms;
+}
+#splash.out { opacity: 0; filter: blur(8px); pointer-events: none; }
+#splash .logo { width: 92px; height: 92px; border-radius: 26px; background: var(--accent-grad); box-shadow: var(--glow), 0 20px 50px rgba(22, 196, 106, 0.35); animation: splash-pop 900ms var(--spring) both; position: relative; }
+#splash .logo::after { content: ''; position: absolute; inset: 22px; border-radius: 50%; border: 6px solid rgba(255, 255, 255, 0.95); border-right-color: transparent; animation: spin 900ms var(--ease-out) both; }
+@keyframes splash-pop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes spin { from { transform: rotate(-120deg); } to { transform: rotate(0); } }
+
+/* ===== Меньше движения: по системе или по настройке ===== */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) *, :root:not([data-motion='full']) *::before, :root:not([data-motion='full']) *::after {
+    animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important;
+  }
+}
+:root[data-motion='reduced'] *, :root[data-motion='reduced'] *::before, :root[data-motion='reduced'] *::after {
+  animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important;
+}
+
+/* Крупный шрифт в системе: даём строкам переноситься, а не обрезаться */
+.row-label { overflow-wrap: anywhere; }
+
+.ring-fg.over { stroke: var(--danger); }

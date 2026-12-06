@@ -1,5 +1,6 @@
 import type { Macros } from '../lib/nutrition'
 import { fmt } from '../lib/num'
+import { useCountUp } from '../design/motion'
 
 /** Общий КБЖУ: крупные цифры в одну строку. */
 export default function DayTotal({
@@ -20,6 +21,10 @@ export default function DayTotal({
   showScore?: boolean
 }) {
   const pre = approx ? '≈' : ''
+  const kcal = useCountUp(total.kcal)
+  const protein = useCountUp(total.protein)
+  const fat = useCountUp(total.fat)
+  const carbs = useCountUp(total.carbs)
   return (
     <div className="day-total" aria-label={title}>
       <div className="day-total-title">
@@ -31,7 +36,7 @@ export default function DayTotal({
           <div>
             <b>
               {pre}
-              {fmt(total.kcal)}
+              {fmt(kcal)}
             </b>
             <span>ккал</span>
           </div>
@@ -39,21 +44,21 @@ export default function DayTotal({
         <div>
           <b style={{ color: 'var(--protein)' }}>
             {pre}
-            {fmt(total.protein)}
+            {fmt(protein)}
           </b>
           <span>белки, г</span>
         </div>
         <div>
           <b style={{ color: 'var(--fat)' }}>
             {pre}
-            {fmt(total.fat)}
+            {fmt(fat)}
           </b>
           <span>жиры, г</span>
         </div>
         <div>
           <b style={{ color: 'var(--carbs)' }}>
             {pre}
-            {fmt(total.carbs)}
+            {fmt(carbs)}
           </b>
           <span>углев., г</span>
         </div>

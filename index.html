@@ -15,6 +15,14 @@
     <title>КБЖУ</title>
   </head>
   <body>
+    <script>
+      // Тема до первой отрисовки — без «вспышки» светлого фона
+      try {
+        var t = localStorage.getItem('kbju.theme'); if (t && t !== 'auto') document.documentElement.setAttribute('data-theme', t);
+        var m = localStorage.getItem('kbju.motion'); if (m && m !== 'system') document.documentElement.setAttribute('data-motion', m);
+      } catch (e) {}
+    </script>
+    <div id="splash" aria-hidden="true"><div class="logo"></div></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

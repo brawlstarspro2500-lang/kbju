@@ -22,7 +22,7 @@ import AiSettings from '../components/AiSettings'
 import DataSection from '../components/DataSection'
 import FeaturesSection from '../components/FeaturesSection'
 import UpdateButton from '../components/UpdateButton'
-import { setPrefs, usePrefs } from '../settings/prefs'
+import { setPrefs, usePrefs, type Motion } from '../settings/prefs'
 
 export default function ProfileScreen() {
   const profile = useSetting('profile')
@@ -37,6 +37,35 @@ export default function ProfileScreen() {
         <Toggle label="Оценка дня 1–100" checked={prefs.showScore} onChange={(v) => setPrefs({ showScore: v })} />
         <Toggle label="Скрывать калории" checked={prefs.hideCalories} onChange={(v) => setPrefs({ hideCalories: v })} />
       </Section>
+      <Section title="Оформление" footer="AMOLED — чистый чёрный фон: на OLED-экранах iPhone экономит заряд.">
+        <div className="row">
+          <Segmented<Theme>
+            value={theme ?? 'auto'}
+            onChange={(t) => setSetting('theme', t)}
+            options={[
+              { value: 'auto', label: 'Авто' },
+              { value: 'light', label: 'Светлая' },
+              { value: 'dark', label: 'Тёмная' },
+              { value: 'amoled', label: 'AMOLED' },
+            ]}
+          />
+        </div>
+        <div className="row">
+          <span className="row-label">Анимации</span>
+        </div>
+        <div className="row">
+          <Segmented<Motion>
+            value={prefs.motion}
+            onChange={(m) => setPrefs({ motion: m })}
+            options={[
+              { value: 'system', label: 'Как в системе' },
+              { value: 'reduced', label: 'Меньше' },
+              { value: 'full', label: 'Все' },
+            ]}
+          />
+        </div>
+        <Toggle label="Тактильная отдача" checked={prefs.haptics} onChange={(v) => setPrefs({ haptics: v })} />
+      </Section>
       <h2 className="section-title settings-group">Профиль и норма</h2>
       <ProfileForm initial={profile} />
       <FeaturesSection />
@@ -46,19 +75,6 @@ export default function ProfileScreen() {
       <p className="muted small center version">
         Версия {__APP_VERSION__} · сборка {new Date(__BUILD_TIME__).toLocaleString('ru-RU')}
       </p>
-      <Section title="Оформление">
-        <div className="row">
-          <Segmented<Theme>
-            value={theme ?? 'auto'}
-            onChange={(t) => setSetting('theme', t)}
-            options={[
-              { value: 'auto', label: 'Авто' },
-              { value: 'light', label: 'Светлая' },
-              { value: 'dark', label: 'Тёмная' },
-            ]}
-          />
-        </div>
-      </Section>
     </>
   )
 }
