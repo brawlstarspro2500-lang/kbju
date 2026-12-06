@@ -67,7 +67,7 @@ export interface Profile extends BodyParams {
   updatedAt: number
 }
 
-export type Theme = 'auto' | 'light' | 'dark'
+export type Theme = 'auto' | 'light' | 'dark' | 'amoled'
 
 export interface WaterRecord {
   id: string
@@ -113,6 +113,8 @@ export interface SettingsMap {
   remindersDismissed: Record<string, string>
   /** Оценки дней от ИИ: дата → оценка. */
   dayScores: Record<string, DayScore>
+  /** Настройки отображения и ИИ (см. src/settings/prefs.ts). */
+  prefs: unknown
 }
 
 export interface SettingRow {

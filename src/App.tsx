@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useSetting } from './db/hooks'
+import HomeScreen from './screens/HomeScreen'
 import DiaryScreen from './screens/DiaryScreen'
-import ProductsScreen from './screens/ProductsScreen'
-import ProfileScreen from './screens/ProfileScreen'
+import ScannerScreen from './screens/ScannerScreen'
 import StatsScreen from './screens/StatsScreen'
+import ProfileScreen from './screens/ProfileScreen'
 import AssistantScreen, { EMPTY_CHAT, type ChatState } from './screens/AssistantScreen'
 import UpdatePrompt from './components/UpdatePrompt'
 import { TabBar, type Tab } from './components/TabBar'
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('diary')
+  const [tab, setTab] = useState<Tab>('home')
+  const [assistant, setAssistant] = useState(false)
   const theme = useSetting('theme')
   // Чат живёт, пока открыто приложение (переключение вкладок его не стирает), но не сохраняется.
   const [chat, setChat] = useState<ChatState>(EMPTY_CHAT)
@@ -22,18 +24,29 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [tab])
+  }, [tab, assistant])
+
+  const go = (t: Tab) => {
+    setAssistant(false)
+    setTab(t)
+  }
 
   return (
     <div className="app">
       <main className="screen">
-        {tab === 'diary' && <DiaryScreen onOpenProfile={() => setTab('profile')} />}
-        {tab === 'products' && <ProductsScreen />}
-        {tab === 'assistant' && <AssistantScreen chat={chat} setChat={setChat} />}
-        {tab === 'stats' && <StatsScreen />}
-        {tab === 'profile' && <ProfileScreen />}
+        {assistant ? (
+          <AssistantScreen chat={chat} setChat={setChat} onBack={() => setAssistant(false)} />
+        ) : (
+          <>
+            {tab === 'home' && <HomeScreen go={go} openAssistant={() => setAssistant(true)} />}
+            {tab === 'diary' && <DiaryScreen />}
+            {tab === 'scanner' && <ScannerScreen openAssistant={() => setAssistant(true)} />}
+            {tab === 'analytics' && <StatsScreen />}
+            {tab === 'settings' && <ProfileScreen />}
+          </>
+        )}
       </main>
-      <TabBar tab={tab} onChange={setTab} />
+      <TabBar tab={tab} onChange={go} />
       <UpdatePrompt />
     </div>
   )

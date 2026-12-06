@@ -22,14 +22,22 @@ import AiSettings from '../components/AiSettings'
 import DataSection from '../components/DataSection'
 import FeaturesSection from '../components/FeaturesSection'
 import UpdateButton from '../components/UpdateButton'
+import { setPrefs, usePrefs } from '../settings/prefs'
 
 export default function ProfileScreen() {
   const profile = useSetting('profile')
   const theme = useSetting('theme')
+  const prefs = usePrefs()
   if (profile === undefined || theme === undefined) return null
   return (
     <>
-      <header className="large-title">Профиль</header>
+      <header className="large-title">Настройки</header>
+      <Section title="Отображение" footer="Без нормы приложение просто считает съеденное — без «осталось» и без цели.">
+        <Toggle label="Норма и остаток" checked={prefs.showTargets} onChange={(v) => setPrefs({ showTargets: v })} />
+        <Toggle label="Оценка дня 1–100" checked={prefs.showScore} onChange={(v) => setPrefs({ showScore: v })} />
+        <Toggle label="Скрывать калории" checked={prefs.hideCalories} onChange={(v) => setPrefs({ hideCalories: v })} />
+      </Section>
+      <h2 className="section-title settings-group">Профиль и норма</h2>
       <ProfileForm initial={profile} />
       <FeaturesSection />
       <AiSettings />

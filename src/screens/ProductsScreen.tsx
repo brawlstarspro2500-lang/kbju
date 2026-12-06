@@ -13,7 +13,7 @@ import BarcodeFlow from './BarcodeFlow'
 
 type Filter = 'foods' | 'dishes' | 'favorite'
 
-export default function ProductsScreen() {
+export default function ProductsScreen({ embedded = false }: { embedded?: boolean }) {
   const foods = useLiveQuery(() => db.foods.toArray(), [])
   const dishes = useLiveQuery(() => db.dishes.toArray(), [])
   const [query, setQuery] = useState('')
@@ -36,8 +36,8 @@ export default function ProductsScreen() {
 
   return (
     <>
-      <header className="large-title with-action">
-        Продукты
+      <header className={embedded ? 'sub-head' : 'large-title with-action'}>
+        {embedded ? <span className="muted small">Продукты и блюда на 100 г</span> : 'Продукты'}
         <button
           className="round-btn"
           onClick={() => setCreating(filter === 'dishes' ? 'dish' : 'food')}

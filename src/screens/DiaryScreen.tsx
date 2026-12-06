@@ -1,43 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
+import ProductsScreen from './ProductsScreen'
+import { Segmented } from '../components/ui'
+import { usePrefs } from '../settings/prefs'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Entry, type MealType } from '../db/db'
 import { useSetting } from '../db/hooks'
-import { MEALS, copyMeal, deleteEntry, mealByTime, updateEntry } from '../db/repo'
-import { effectiveTargets } from '../lib/targets'
+import { MEALS, copyMeal, deleteEntry, updateEntry } from '../db/repo'
 import { macrosFor, sumEntries } from '../lib/food'
 import { addDays, dayLabel, todayStr } from '../lib/date'
 import { fmt } from '../lib/num'
-import MacroSummary from '../components/MacroSummary'
-import BackupReminder from '../components/BackupReminder'
-import DayTotal from '../components/DayTotal'
-import WaterCard from '../components/WaterCard'
-import Reminders from '../components/Reminders'
-import { useFeatures } from '../components/FeaturesSection'
 import AddFoodSheet from './AddFoodSheet'
 import PortionSheet from './PortionSheet'
-import PhotoSheet from './PhotoSheet'
-import TextAiSheet from './TextAiSheet'
-import DayScoreSheet from './DayScoreSheet'
-import { useApiKey } from '../components/AiSettings'
 
-export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => void }) {
+export default function DiaryScreen() {
+  const prefs = usePrefs()
+  const [view, setView] = useState<'log' | 'products'>('log')
   const profile = useSetting('profile')
   const [date, setDate] = useState(todayStr())
   const [copying, setCopying] = useState(false)
-  const features = useFeatures()
-  const [tick, setTick] = useState(0)
-  const [scoreOpen, setScoreOpen] = useState(false)
-  const scores = useSetting('dayScores')
-  const apiKey = useApiKey()
-  const cameraRef = useRef<HTMLInputElement>(null)
-  const [photo, setPhoto] = useState<{ file?: File; meal: MealType } | null>(null)
-  const [textMeal, setTextMeal] = useState<MealType | null>(null)
   // Приложение на iPhone может «висеть» в памяти несколько дней. Если был открыт «сегодня»,
   // а наступил новый день — при возвращении в приложение переключаемся на новый «сегодня».
   const shownToday = useRef(todayStr())
   useEffect(() => {
     const onWake = () => {
-      setTick((t) => t + 1)
       const now = todayStr()
       if (now !== shownToday.current) {
         setDate((d) => (d === shownToday.current ? now : d))
@@ -86,51 +71,24 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
         </button>
       </header>
 
-      {profile === null ? (
-        <div className="card empty">
-          <p className="empty-title">Добро пожаловать!</p>
-          <p className="muted">Заполните профиль, чтобы рассчитать вашу норму калорий и БЖУ.</p>
-          <button className="btn" onClick={onOpenProfile}>
-            Заполнить профиль
-          </button>
+      <div className="row flat">
+        <Segmented<'log' | 'products'>
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'log', label: 'Записи' },
+            { value: 'products', label: 'Мои продукты' },
+          ]}
+        />
+      </div>
+      {view === 'products' && <ProductsScreen embedded />}
+      {view === 'log' && (
+        <div className="day-chip muted">
+          {prefs.hideCalories ? `Б ${fmt(eaten.protein)} · Ж ${fmt(eaten.fat)} · У ${fmt(eaten.carbs)} г` : `${fmt(eaten.kcal)} ккал · Б ${fmt(eaten.protein)} · Ж ${fmt(eaten.fat)} · У ${fmt(eaten.carbs)} г`}
         </div>
-      ) : (
-        <MacroSummary eaten={eaten} target={effectiveTargets(profile)} />
       )}
-      <div className="card">
-        <DayTotal total={eaten} approx={entries.some((e) => e.approx)} onOpen={() => setScoreOpen(true)} score={scores?.[date]?.score} />
-      </div>
-      {features && date === today && <Reminders today={today} features={features} tick={tick} />}
-      {features?.water && <WaterCard date={date} goalMl={features.waterGoalMl} />}
 
-      <input
-        ref={cameraRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        hidden
-        onChange={(e) => {
-          const f = e.target.files?.[0]
-          e.target.value = ''
-          if (f) setPhoto({ file: f, meal: mealByTime() })
-        }}
-      />
-      <div className="ai-row">
-        <button
-          className="btn photo-cta"
-          onClick={() => (apiKey ? cameraRef.current?.click() : setPhoto({ meal: mealByTime() }))}
-        >
-          📷 Фото еды
-        </button>
-        <button className="btn photo-cta secondary-strong" onClick={() => setTextMeal(mealByTime())}>
-          ✍️ Написать
-        </button>
-      </div>
-      <p className="muted small center photo-cta-hint">ИИ посчитает КБЖУ по фото или по описанию — вы проверите и добавите</p>
-
-      <BackupReminder />
-
-      {MEALS.map((meal) => {
+      {view === 'log' && MEALS.map((meal) => {
         const items = entries.filter((e) => e.meal === meal.id)
         const total = sumEntries(items)
         const canRepeat = items.length === 0 && prevMeals?.has(meal.id)
@@ -138,7 +96,7 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
           <section className="section meal" key={meal.id}>
             <div className="meal-head">
               <h2>{meal.label}</h2>
-              <span className="muted">{items.length > 0 ? `${fmt(total.kcal)} ккал` : ''}</span>
+              <span className="muted">{items.length > 0 && !prefs.hideCalories ? `${fmt(total.kcal)} ккал` : ''}</span>
             </div>
             {items.length > 0 && (
               <div className="meal-macros">
@@ -159,7 +117,7 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
                         {fmt(e.grams)} г · Б {fmt(m.protein, 1)} · Ж {fmt(m.fat, 1)} · У {fmt(m.carbs, 1)}
                       </span>
                     </span>
-                    <span className="entry-kcal">{fmt(m.kcal)}</span>
+                    {!prefs.hideCalories && <span className="entry-kcal">{fmt(m.kcal)}</span>}
                   </button>
                 )
               })}
@@ -191,17 +149,6 @@ export default function DiaryScreen({ onOpenProfile }: { onOpenProfile: () => vo
         )
       })}
 
-      {photo && (
-        <PhotoSheet
-          date={date}
-          meal={photo.meal}
-          initialFile={photo.file}
-          onClose={() => setPhoto(null)}
-          onDone={() => setPhoto(null)}
-        />
-      )}
-      {scoreOpen && <DayScoreSheet date={date} entries={entries} profile={profile} onClose={() => setScoreOpen(false)} />}
-      {textMeal && <TextAiSheet date={date} meal={textMeal} onClose={() => setTextMeal(null)} onDone={() => setTextMeal(null)} />}
       {adding && <AddFoodSheet date={date} meal={adding} onClose={() => setAdding(null)} />}
       {editing && (
         <PortionSheet

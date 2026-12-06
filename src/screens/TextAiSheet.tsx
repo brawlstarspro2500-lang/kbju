@@ -41,7 +41,7 @@ export default function TextAiSheet({ date, meal, onClose, onDone }: { date: str
     <Sheet title={`Текстом · ${MEAL_LABEL[meal]}`} onClose={onClose}>
       {!key && (
         <div className="card notice warn">
-          Чтобы ИИ считал КБЖУ по описанию, добавьте бесплатный ключ Gemini: вкладка <b>Профиль</b> → «Распознавание по фото».
+          Чтобы ИИ считал КБЖУ по описанию, добавьте бесплатный ключ Gemini: вкладка <b>Настройки</b> → «Распознавание по фото».
         </div>
       )}
       <section className="section">

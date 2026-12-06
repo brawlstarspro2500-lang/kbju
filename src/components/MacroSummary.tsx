@@ -22,7 +22,7 @@ function Bar({ label, eaten, target, color }: { label: string; eaten: number; ta
   )
 }
 
-export default function MacroSummary({ eaten: raw, target }: { eaten: Macros; target: Macros }) {
+export default function MacroSummary({ eaten: raw, target, hideKcal }: { eaten: Macros; target: Macros; hideKcal?: boolean }) {
   // Округляем съеденное до целых, чтобы «съедено + осталось» всегда сходилось с нормой.
   const eaten: Macros = { kcal: Math.round(raw.kcal), protein: Math.round(raw.protein), fat: Math.round(raw.fat), carbs: Math.round(raw.carbs) }
   const left = target.kcal - eaten.kcal
@@ -31,6 +31,7 @@ export default function MacroSummary({ eaten: raw, target }: { eaten: Macros; ta
   const C = 2 * Math.PI * R
   return (
     <div className="card summary">
+      {!hideKcal && (<>
       <div className="kcal">
         <svg viewBox="0 0 120 120" className="ring" aria-hidden>
           <circle cx="60" cy="60" r={R} className="ring-bg" />
@@ -52,6 +53,7 @@ export default function MacroSummary({ eaten: raw, target }: { eaten: Macros; ta
       <div className="kcal-line muted">
         Съедено {fmt(eaten.kcal)} из {fmt(target.kcal)} ккал
       </div>
+      </>)}
       <div className="macros">
         <Bar label="Белки" eaten={eaten.protein} target={target.protein} color="var(--protein)" />
         <Bar label="Жиры" eaten={eaten.fat} target={target.fat} color="var(--fat)" />

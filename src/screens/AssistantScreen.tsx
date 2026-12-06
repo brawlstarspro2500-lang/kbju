@@ -70,7 +70,7 @@ function makeTools(onPropose: (r: AiResult, meal: MealType) => void): AssistantT
   }
 }
 
-export default function AssistantScreen({ chat, setChat }: { chat: ChatState; setChat: (f: (c: ChatState) => ChatState) => void }) {
+export default function AssistantScreen({ chat, setChat, onBack }: { chat: ChatState; setChat: (f: (c: ChatState) => ChatState) => void; onBack?: () => void }) {
   const key = useApiKey()
   const model = useAiModel()
   const [text, setText] = useState('')
@@ -106,6 +106,11 @@ export default function AssistantScreen({ chat, setChat }: { chat: ChatState; se
 
   return (
     <div className="assistant">
+      {onBack && (
+        <button className="link back" onClick={onBack}>
+          ‹ Назад
+        </button>
+      )}
       <header className="large-title with-action">
         Помощник
         {chat.messages.length > 0 && (
@@ -117,7 +122,7 @@ export default function AssistantScreen({ chat, setChat }: { chat: ChatState; se
 
       {!key ? (
         <div className="card notice warn">
-          Помощнику нужен бесплатный ключ Gemini: вкладка <b>Профиль</b> → «Распознавание по фото».
+          Помощнику нужен бесплатный ключ Gemini: вкладка <b>Настройки</b> → «Распознавание по фото».
         </div>
       ) : (
         <p className="muted small assistant-note">

@@ -2,13 +2,14 @@
 // API-ключ ИИ хранится отдельно (localStorage) и в копию НЕ попадает.
 import { validateBody, type BodyParams } from '../lib/nutrition'
 import { mergeFeatures } from './repo'
+import { mergePrefs } from '../settings/prefs'
 import { db, type WaterRecord, type Dish, type Entry, type Food, type SettingRow, type WeightRecord } from './db'
 
 export const BACKUP_APP = 'kbju'
 export const BACKUP_FORMAT = 1
 
 /** Настройки, которые переносятся в копию. Всё остальное (служебное) — нет. */
-const SETTINGS_IN_BACKUP = ['profile', 'theme', 'aiModel', 'features']
+const SETTINGS_IN_BACKUP = ['profile', 'theme', 'aiModel', 'features', 'prefs']
 
 export interface BackupData {
   settings: SettingRow[]
@@ -44,9 +45,9 @@ const validators: { [K in keyof BackupData]: (r: unknown) => boolean } = {
   settings: (r) => {
     const o = r as SettingRow
     if (!o || !SETTINGS_IN_BACKUP.includes(o.key)) return false
-    if (o.key === 'theme') return ['auto', 'light', 'dark'].includes(o.value as string)
+    if (o.key === 'theme') return ['auto', 'light', 'dark', 'amoled'].includes(o.value as string)
     if (o.key === 'aiModel') return isStr(o.value) && (o.value as string).length < 100
-    if (o.key === 'features') return !!o.value && typeof o.value === 'object'
+    if (o.key === 'features' || o.key === 'prefs') return !!o.value && typeof o.value === 'object'
     // profile: параметры тела в разумных пределах, ручная норма — числа ≥ 0 или null
     const p = o.value as Partial<BodyParams> & { manual?: unknown }
     if (!p || typeof p !== 'object' || ![p.age, p.heightCm, p.weightKg].every(isNum) || validateBody(p) !== null) return false
@@ -119,7 +120,7 @@ export function parseBackup(text: string): { data: BackupData; skipped: number; 
     skipped += arr.length - ok.length
     ;(data as unknown as Record<string, unknown[]>)[t] = ok
   }
-  data.settings = data.settings.map((st) => (st.key === 'features' ? { ...st, value: mergeFeatures(st.value) } : st))
+  data.settings = data.settings.map((st) => (st.key === 'features' ? { ...st, value: mergeFeatures(st.value) } : st.key === 'prefs' ? { ...st, value: mergePrefs(st.value) } : st))
   return { data, skipped, exportedAt: typeof f.exportedAt === 'string' ? f.exportedAt : undefined }
 }
 

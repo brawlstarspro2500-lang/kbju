@@ -114,7 +114,7 @@ export default function DayScoreSheet({ date, entries, profile, onClose }: { dat
               ИИ посмотрит, что вы ели, и оценит день от 1 до 100: качество продуктов, баланс КБЖУ, норму калорий
               {features?.water ? ' и воду' : ''}. Названия блюд и цифры дня отправляются в Google Gemini.
             </p>
-            {!key && <p className="error-text">Нужен ключ Gemini: Профиль → «Распознавание по фото».</p>}
+            {!key && <p className="error-text">Нужен ключ Gemini: Настройки → «Распознавание по фото».</p>}
             {error && <p className="error-text">{error}</p>}
             <button className="btn wide" onClick={rate} disabled={!key || busy}>
               {busy ? 'Оцениваем…' : 'Оценить день'}

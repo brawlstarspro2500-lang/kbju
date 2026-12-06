@@ -80,7 +80,7 @@ export function mapGeminiError(status: number, body: GeminiError | null): AiErro
       'Google не разрешает этому ключу распознавание. Проверьте ключ в Google AI Studio (иногда нужно подтвердить аккаунт) или создайте новый.',
     )
   if (status === 404)
-    return new AiError('model_not_found', 'Модель с таким названием не найдена. Проверьте название модели в Профиле → Распознавание по фото.')
+    return new AiError('model_not_found', 'Модель с таким названием не найдена. Проверьте название модели в Настройках → Распознавание по фото.')
   if (status === 400 && (msg.includes('location') || msg.includes('region') || msg.includes('country')))
     return new AiError('forbidden', 'Google сообщает, что сервис недоступен в вашем регионе для этого ключа.')
   if (status === 400 && e?.status === 'FAILED_PRECONDITION')
@@ -124,7 +124,7 @@ export function parseJsonText(text: string): unknown {
 /** Один запрос к Gemini с понятными ошибками. Используется и помощником. */
 export async function call(opts: AiCallOptions, body: unknown): Promise<unknown> {
   const fetchFn = opts.fetchFn ?? fetch
-  if (!opts.apiKey) throw new AiError('no_key', 'Сначала добавьте ключ Gemini: Профиль → Распознавание по фото.')
+  if (!opts.apiKey) throw new AiError('no_key', 'Сначала добавьте ключ Gemini: Настройки → Распознавание по фото.')
   if (typeof navigator !== 'undefined' && navigator.onLine === false)
     throw new AiError('offline', 'Нет интернета. Распознавание по фото работает только онлайн.')
 

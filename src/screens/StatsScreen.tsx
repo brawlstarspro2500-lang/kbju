@@ -42,7 +42,7 @@ export default function StatsScreen() {
 
   return (
     <>
-      <header className="large-title">Статистика</header>
+      <header className="large-title">Аналитика</header>
 
       <div className="row flat">
         <Segmented<Period>

@@ -2,7 +2,23 @@ import type { Macros } from '../lib/nutrition'
 import { fmt } from '../lib/num'
 
 /** Общий КБЖУ: крупные цифры в одну строку. */
-export default function DayTotal({ total, title = 'Итого за день', approx, onOpen, score }: { total: Macros; title?: string; approx?: boolean; onOpen?: () => void; score?: number | null }) {
+export default function DayTotal({
+  total,
+  title = 'Итого за день',
+  approx,
+  onOpen,
+  score,
+  hideKcal,
+  showScore = true,
+}: {
+  total: Macros
+  title?: string
+  approx?: boolean
+  onOpen?: () => void
+  score?: number | null
+  hideKcal?: boolean
+  showScore?: boolean
+}) {
   const pre = approx ? '≈' : ''
   return (
     <div className="day-total" aria-label={title}>
@@ -10,14 +26,16 @@ export default function DayTotal({ total, title = 'Итого за день', ap
         {title}
         {approx && <span className="badge">есть примерные значения</span>}
       </div>
-      <div className="day-total-grid">
-        <div>
-          <b>
-            {pre}
-            {fmt(total.kcal)}
-          </b>
-          <span>ккал</span>
-        </div>
+      <div className={'day-total-grid' + (hideKcal ? ' three' : '')}>
+        {!hideKcal && (
+          <div>
+            <b>
+              {pre}
+              {fmt(total.kcal)}
+            </b>
+            <span>ккал</span>
+          </div>
+        )}
         <div>
           <b style={{ color: 'var(--protein)' }}>
             {pre}
@@ -42,7 +60,7 @@ export default function DayTotal({ total, title = 'Итого за день', ap
       </div>
       {onOpen && (
         <button className="link small day-total-more" onClick={onOpen}>
-          {score ? `Оценка дня: ${score}/100 →` : 'Итоги и оценка дня от 1 до 100 →'}
+          {score ? `Оценка дня: ${score}/100 →` : showScore ? 'Итоги и оценка дня от 1 до 100 →' : 'Итоги дня →'}
         </button>
       )}
     </div>
