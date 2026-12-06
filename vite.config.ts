@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
@@ -7,15 +8,22 @@ import { VitePWA } from 'vite-plugin-pwa'
 // Не меняйте base/scope после установки на iPhone — иначе это будет «другое» приложение.
 const BASE = '/kbju/'
 
-export default defineConfig({
-  base: BASE,
+// `vite build --mode app` — сборка для iPhone-приложения (Capacitor): другой путь, без service worker, в папку dist-app.
+export default defineConfig(({ mode }) => {
+  const native = mode === 'app'
+  return {
+  base: native ? './' : BASE,
+  build: native ? { outDir: 'dist-app' } : {},
+  // В приложении service worker не нужен: подменяем виртуальный модуль PWA пустой заглушкой
+  resolve: native ? { alias: { 'virtual:pwa-register/react': fileURLToPath(new URL('./src/native/pwa-stub.ts', import.meta.url)) } } : {},
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    __NATIVE__: JSON.stringify(native),
   },
   plugins: [
     react(),
-    VitePWA({
+    ...(native ? [] : [VitePWA({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
       manifest: {
@@ -41,10 +49,11 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         navigateFallback: BASE + 'index.html',
       },
-    }),
+    })]),
   ],
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
   },
+  }
 })

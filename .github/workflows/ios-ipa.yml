@@ -1,0 +1,47 @@
+# Сборка файла KBJU.ipa для установки на iPhone через Sideloadly (без Mac и без платного аккаунта Apple).
+# Запуск вручную: GitHub → Actions → «Сборка IPA для iPhone» → Run workflow.
+# Файл собирается НЕПОДПИСАННЫМ — подписывает его Sideloadly вашим Apple ID на вашем компьютере.
+name: Сборка IPA для iPhone
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Сборка веб-части для приложения
+        run: npm run build:app
+      - name: Перенос веб-части в iOS-проект
+        run: npx cap sync ios
+      - name: Какие схемы видит Xcode
+        run: xcodebuild -list -project ios/App/App.xcodeproj
+      - name: Сборка .app без подписи
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+      - name: Упаковка в .ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr KBJU.ipa Payload
+          ls -lh KBJU.ipa
+      - uses: actions/upload-artifact@v7
+        with:
+          name: KBJU-ipa
+          path: KBJU.ipa
+          retention-days: 30

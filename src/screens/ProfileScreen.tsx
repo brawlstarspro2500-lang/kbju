@@ -109,7 +109,7 @@ export default function ProfileScreen() {
       <FeaturesSection />
       <AiSettings />
       <DataSection />
-      <UpdateButton />
+      {!__NATIVE__ && <UpdateButton />}
       <p className="muted small center version">
         {tr("Версия")} {__APP_VERSION__} {tr("· сборка")} {new Date(__BUILD_TIME__).toLocaleString(locale())}
       </p>

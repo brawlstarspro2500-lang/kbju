@@ -35,3 +35,4 @@ venv/
 # Служебные файлы сборки PWA и тестов
 dev-dist/
 coverage/
+dist-app/

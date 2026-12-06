@@ -48,4 +48,6 @@ npm run build    # сборка в dist
 
 Публикация — автоматически при отправке в `main` (GitHub Actions: тесты → сборка → GitHub Pages).
 
+Приложение с иконкой без Safari (через Sideloadly): [docs/IOS-APP.md](docs/IOS-APP.md).
+
 Документация: [архитектура](docs/ARCHITECTURE.md) · [подключение ИИ](docs/AI-SETUP.md) · [тесты и проверки](docs/TESTING.md) · [идеи на будущее](docs/ROADMAP.md).
