@@ -38,6 +38,7 @@ export default function FoodFormSheet({
   const [protein, setProtein] = useState(str(init?.protein))
   const [fat, setFat] = useState(str(init?.fat))
   const [carbs, setCarbs] = useState(str(init?.carbs))
+  const [fiber, setFiber] = useState(str(init?.fiber))
   const [error, setError] = useState<string | null>(null)
 
   const per100 = {
@@ -45,6 +46,7 @@ export default function FoodFormSheet({
     protein: parseNum(protein) ?? undefined,
     fat: parseNum(fat) ?? undefined,
     carbs: parseNum(carbs) ?? undefined,
+    ...(fiber.trim() ? { fiber: parseNum(fiber) ?? NaN } : {}),
   }
   const macrosKnown = per100.protein !== undefined && per100.fat !== undefined && per100.carbs !== undefined
   const fromMacros = macrosKnown ? kcalFromMacros(per100 as Per100) : null
@@ -100,6 +102,7 @@ export default function FoodFormSheet({
         <NumberRow label="Белки" value={protein} onChange={setProtein} unit="г" placeholder="0" />
         <NumberRow label="Жиры" value={fat} onChange={setFat} unit="г" placeholder="0" />
         <NumberRow label="Углеводы" value={carbs} onChange={setCarbs} unit="г" placeholder="0" />
+        <NumberRow label="Клетчатка" value={fiber} onChange={setFiber} unit="г" placeholder="необяз." />
       </Section>
       {error && <p className="error-text">{error}</p>}
       <div className="actions">

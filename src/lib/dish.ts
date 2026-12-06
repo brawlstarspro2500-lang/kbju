@@ -26,5 +26,5 @@ export function dishPer100(ings: Ingredient[], cookedWeight?: number): Per100 {
   if (weight <= 0) return { ...ZERO }
   const t = dishTotal(ings)
   const k = 100 / weight
-  return { kcal: t.kcal * k, protein: t.protein * k, fat: t.fat * k, carbs: t.carbs * k }
+  return { kcal: t.kcal * k, protein: t.protein * k, fat: t.fat * k, carbs: t.carbs * k, fiber: (t.fiber ?? 0) * k }
 }

@@ -1,3 +1,4 @@
+import { per100Of } from '../lib/food'
 import { useRef, useState } from 'react'
 import type { Food, MealType } from '../db/db'
 import { MEALS, addEntry, mealByTime } from '../db/repo'
@@ -69,7 +70,7 @@ export default function ScannerScreen({ openAssistant }: { openAssistant: () => 
           meal={meal}
           onClose={() => setFood(null)}
           onSave={async (grams, m) => {
-            await addEntry({ date, meal: m, name: food.name, grams, per100: { kcal: food.kcal, protein: food.protein, fat: food.fat, carbs: food.carbs }, foodId: food.id })
+            await addEntry({ date, meal: m, name: food.name, grams, per100: per100Of(food), foodId: food.id })
           }}
         />
       )}

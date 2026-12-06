@@ -5,7 +5,7 @@ const buckwheat = { kcal: 343, protein: 12.6, fat: 3.3, carbs: 62.1 }
 
 describe('пересчёт по граммам', () => {
   it('100 г = значения на 100 г', () => {
-    expect(macrosFor(buckwheat, 100)).toEqual(buckwheat)
+    expect(macrosFor(buckwheat, 100)).toEqual({ ...buckwheat, fiber: 0 })
   })
   it('200 г — вдвое больше', () => {
     const m = macrosFor(buckwheat, 200)
@@ -18,7 +18,7 @@ describe('пересчёт по граммам', () => {
     expect(macrosFor(buckwheat, 37).kcal).toBeCloseTo(126.91)
   })
   it('0 г — нули', () => {
-    expect(macrosFor(buckwheat, 0)).toEqual({ kcal: 0, protein: 0, fat: 0, carbs: 0 })
+    expect(macrosFor(buckwheat, 0)).toEqual({ kcal: 0, protein: 0, fat: 0, carbs: 0, fiber: 0 })
   })
   it('сумма записей', () => {
     const egg = { kcal: 157, protein: 12.7, fat: 11.5, carbs: 0.7 }
@@ -30,7 +30,18 @@ describe('пересчёт по граммам', () => {
     expect(s.protein).toBeCloseTo(12.6 * 1.5 + 12.7 * 0.55)
   })
   it('пустой список — нули', () => {
-    expect(sumEntries([])).toEqual({ kcal: 0, protein: 0, fat: 0, carbs: 0 })
+    expect(sumEntries([])).toEqual({ kcal: 0, protein: 0, fat: 0, carbs: 0, fiber: 0 })
+  })
+  it('клетчатка суммируется, у старых записей без неё — 0', () => {
+    const s = sumEntries([
+      { per100: { ...buckwheat, fiber: 10 }, grams: 200 },
+      { per100: buckwheat, grams: 100 },
+    ])
+    expect(s.fiber).toBeCloseTo(20)
+  })
+  it('клетчатка: проверка значения', () => {
+    expect(validatePer100({ ...buckwheat, fiber: 11.3 })).toBeNull()
+    expect(validatePer100({ ...buckwheat, fiber: -1 })).toMatch(/Клетчатка/)
   })
   it('калории из БЖУ', () => {
     expect(kcalFromMacros({ protein: 10, fat: 10, carbs: 10 })).toBe(170)

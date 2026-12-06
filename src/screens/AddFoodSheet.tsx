@@ -1,3 +1,4 @@
+import { per100Of } from '../lib/food'
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type MealType } from '../db/db'
@@ -101,7 +102,7 @@ export default function AddFoodSheet({ date, meal, onClose }: { date: string; me
               meal: m,
               name: picked.name,
               grams,
-              per100: { kcal: picked.kcal, protein: picked.protein, fat: picked.fat, carbs: picked.carbs },
+              per100: per100Of(picked),
               ...(picked.kind === 'food' ? { foodId: picked.id } : { dishId: picked.id }),
             })
             onClose()

@@ -7,9 +7,11 @@ export interface Per100 {
   protein: number
   fat: number
   carbs: number
+  /** Клетчатка на 100 г — необязательно. */
+  fiber?: number
 }
 
-export const ZERO: Macros = { kcal: 0, protein: 0, fat: 0, carbs: 0 }
+export const ZERO: Macros = { kcal: 0, protein: 0, fat: 0, carbs: 0, fiber: 0 }
 
 /** КБЖУ для заданного веса продукта (значения не округляются — округление только при показе). */
 export function macrosFor(per100: Per100, grams: number): Macros {
@@ -19,11 +21,12 @@ export function macrosFor(per100: Per100, grams: number): Macros {
     protein: per100.protein * k,
     fat: per100.fat * k,
     carbs: per100.carbs * k,
+    fiber: (per100.fiber ?? 0) * k,
   }
 }
 
 export function addMacros(a: Macros, b: Macros): Macros {
-  return { kcal: a.kcal + b.kcal, protein: a.protein + b.protein, fat: a.fat + b.fat, carbs: a.carbs + b.carbs }
+  return { kcal: a.kcal + b.kcal, protein: a.protein + b.protein, fat: a.fat + b.fat, carbs: a.carbs + b.carbs , fiber: (a.fiber ?? 0) + (b.fiber ?? 0) }
 }
 
 /** Сумма КБЖУ по записям дневника. */
@@ -43,6 +46,7 @@ export function validatePer100(p: Partial<Per100>): string | null {
     if (v === undefined || v === null || !Number.isFinite(v)) return `${label}: введите число`
     if (v < 0) return `${label} не могут быть меньше нуля`
   }
+  if (p.fiber !== undefined && p.fiber !== null && (!Number.isFinite(p.fiber) || p.fiber < 0 || p.fiber > 100)) return 'Клетчатка — от 0 до 100 г на 100 г'
   if (p.kcal! > 900) return 'Калорий на 100 г не бывает больше 900'
   if (p.protein! + p.fat! + p.carbs! > 100.5) return 'Белков, жиров и углеводов вместе больше 100 г на 100 г — проверьте цифры'
   return null
@@ -87,4 +91,9 @@ export function searchFoods<T extends { name: string; brand?: string; favorite?:
   return scored
     .sort((a, b) => b.score - a.score || (b.f.lastUsedAt ?? 0) - (a.f.lastUsedAt ?? 0) || a.f.name.localeCompare(b.f.name, 'ru'))
     .map((s) => s.f)
+}
+
+/** Копия значений на 100 г (с клетчаткой, если она есть) — для записи в дневник. */
+export function per100Of(x: Per100): Per100 {
+  return { kcal: x.kcal, protein: x.protein, fat: x.fat, carbs: x.carbs, ...(x.fiber !== undefined && x.fiber !== null ? { fiber: x.fiber } : {}) }
 }

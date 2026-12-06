@@ -1,3 +1,4 @@
+import { per100Of } from '../lib/food'
 import { useState } from 'react'
 import type { Dish, DishIngredient } from '../db/db'
 import { createDish, deleteDish, updateDish } from '../db/repo'
@@ -111,7 +112,7 @@ export default function DishFormSheet({ dish, onClose }: { dish?: Dish; onClose:
           onPicked={(f, grams) =>
             setIngs((prev) => [
               ...prev,
-              { foodId: f.id, name: f.name, grams, per100: { kcal: f.kcal, protein: f.protein, fat: f.fat, carbs: f.carbs } },
+              { foodId: f.id, name: f.name, grams, per100: per100Of(f) },
             ])
           }
         />

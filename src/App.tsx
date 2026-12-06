@@ -11,12 +11,23 @@ import { TabBar, type Tab } from './components/TabBar'
 import { usePrefs } from './settings/prefs'
 import { withTransition } from './design/motion'
 import { haptic, setHapticsEnabled } from './design/haptics'
+import { todayStr } from './lib/date'
+import { useToday } from './lib/useToday'
 
 const THEME_COLOR: Record<string, string> = { light: '#f3f5f8', dark: '#0a0c11', amoled: '#000000' }
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('home')
   const [assistant, setAssistant] = useState(false)
+  // Дата, открытая в Дневнике (сохраняется при переключении вкладок).
+  const [diaryDate, setDiaryDate] = useState(todayStr())
+  const { today } = useToday()
+  const [shownToday, setShownToday] = useState(today)
+  // Наступил новый день, пока приложение «спало»: если в Дневнике был «сегодня» — переключаем на новый.
+  if (today !== shownToday) {
+    setShownToday(today)
+    if (diaryDate === shownToday) setDiaryDate(today)
+  }
   const theme = useSetting('theme')
   const prefs = usePrefs()
   // Чат живёт, пока открыто приложение (переключение вкладок его не стирает), но не сохраняется.
@@ -74,8 +85,17 @@ export default function App() {
           <AssistantScreen chat={chat} setChat={setChat} onBack={() => withTransition(() => setAssistant(false))} />
         ) : (
           <>
-            {tab === 'home' && <HomeScreen go={go} openAssistant={openAssistant} />}
-            {tab === 'diary' && <DiaryScreen />}
+            {tab === 'home' && (
+              <HomeScreen
+                go={go}
+                openAssistant={openAssistant}
+                openDay={(d) => {
+                  setDiaryDate(d)
+                  go('diary')
+                }}
+              />
+            )}
+            {tab === 'diary' && <DiaryScreen date={diaryDate} setDate={setDiaryDate} />}
             {tab === 'scanner' && <ScannerScreen openAssistant={openAssistant} />}
             {tab === 'analytics' && <StatsScreen />}
             {tab === 'settings' && <ProfileScreen />}

@@ -30,6 +30,6 @@ describe('блюда', () => {
     expect(dishPer100(ings, 0).kcal).toBeCloseTo((775.9 / 610) * 100)
   })
   it('пустое блюдо — нули, без деления на ноль', () => {
-    expect(dishPer100([])).toEqual({ kcal: 0, protein: 0, fat: 0, carbs: 0 })
+    expect(dishPer100([])).toEqual({ kcal: 0, protein: 0, fat: 0, carbs: 0, fiber: 0 })
   })
 })

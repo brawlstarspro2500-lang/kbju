@@ -31,6 +31,7 @@ export function parseFoodJson(data: unknown): AiResult {
     const name = typeof r.name === 'string' ? r.name.trim().slice(0, 80) : ''
     const grams = num(r.grams)
     const per100 = { kcal: num(r.kcal100), protein: num(r.protein100), fat: num(r.fat100), carbs: num(r.carbs100) }
+    const fiber = num(r.fiber100)
     if (!name || validateGrams(grams) !== null || validatePer100({
       kcal: per100.kcal ?? undefined,
       protein: per100.protein ?? undefined,
@@ -44,7 +45,13 @@ export function parseFoodJson(data: unknown): AiResult {
     items.push({
       name,
       grams: Math.round(grams!),
-      per100: { kcal: Math.round(per100.kcal!), protein: round1(per100.protein!), fat: round1(per100.fat!), carbs: round1(per100.carbs!) },
+      per100: {
+        kcal: Math.round(per100.kcal!),
+        protein: round1(per100.protein!),
+        fat: round1(per100.fat!),
+        carbs: round1(per100.carbs!),
+        ...(fiber !== null && fiber >= 0 && fiber <= 100 ? { fiber: round1(fiber) } : {}),
+      },
       confidence,
       ...(['my', 'off', 'ai'].includes(r.source as string) ? { source: r.source as FoodSource } : {}),
     })

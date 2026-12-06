@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import MonthCalendar from '../components/MonthCalendar'
 import ProductsScreen from './ProductsScreen'
 import { Segmented } from '../components/ui'
 import { usePrefs } from '../settings/prefs'
@@ -12,32 +13,12 @@ import { fmt } from '../lib/num'
 import AddFoodSheet from './AddFoodSheet'
 import PortionSheet from './PortionSheet'
 
-export default function DiaryScreen() {
+export default function DiaryScreen({ date, setDate }: { date: string; setDate: (d: string) => void }) {
   const prefs = usePrefs()
   const [view, setView] = useState<'log' | 'products'>('log')
   const profile = useSetting('profile')
-  const [date, setDate] = useState(todayStr())
   const [copying, setCopying] = useState(false)
-  // Приложение на iPhone может «висеть» в памяти несколько дней. Если был открыт «сегодня»,
-  // а наступил новый день — при возвращении в приложение переключаемся на новый «сегодня».
-  const shownToday = useRef(todayStr())
-  useEffect(() => {
-    const onWake = () => {
-      const now = todayStr()
-      if (now !== shownToday.current) {
-        setDate((d) => (d === shownToday.current ? now : d))
-        shownToday.current = now
-      }
-    }
-    document.addEventListener('visibilitychange', onWake)
-    window.addEventListener('focus', onWake)
-    const timer = setInterval(onWake, 60_000)
-    return () => {
-      document.removeEventListener('visibilitychange', onWake)
-      window.removeEventListener('focus', onWake)
-      clearInterval(timer)
-    }
-  }, [])
+  const [calendar, setCalendar] = useState(false)
   const prevDate = addDays(date, -1)
   const entries = useLiveQuery(() => db.entries.where('date').equals(date).sortBy('createdAt'), [date])
   const prevMeals = useLiveQuery(async () => {
@@ -59,7 +40,9 @@ export default function DiaryScreen() {
           ‹
         </button>
         <div className="day-title">
-          <div className="day-label">{dayLabel(date, today)}</div>
+          <button className="day-label as-link" onClick={() => setCalendar(true)} aria-label="Открыть календарь">
+            {dayLabel(date, today)} ▾
+          </button>
           {date !== today && (
             <button className="link small" onClick={() => setDate(today)}>
               к сегодня
@@ -114,7 +97,7 @@ export default function DiaryScreen() {
                         {e.approx && <span className="badge">≈</span>}
                       </span>
                       <span className="item-sub">
-                        {fmt(e.grams)} г · Б {fmt(m.protein, 1)} · Ж {fmt(m.fat, 1)} · У {fmt(m.carbs, 1)}
+                        {fmt(e.grams)} г · Б {fmt(m.protein, 1)} · Ж {fmt(m.fat, 1)} · У {fmt(m.carbs, 1)}{m.fiber ? ` · К ${fmt(m.fiber, 1)}` : ""}
                       </span>
                     </span>
                     {!prefs.hideCalories && <span className="entry-kcal">{fmt(m.kcal)}</span>}
@@ -149,6 +132,7 @@ export default function DiaryScreen() {
         )
       })}
 
+      {calendar && <MonthCalendar value={date} onPick={(d) => { setDate(d); setCalendar(false) }} onClose={() => setCalendar(false)} />}
       {adding && <AddFoodSheet date={date} meal={adding} onClose={() => setAdding(null)} />}
       {editing && (
         <PortionSheet

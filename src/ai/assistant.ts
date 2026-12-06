@@ -76,6 +76,7 @@ const TOOLS = [
                   protein100: { type: 'number' },
                   fat100: { type: 'number' },
                   carbs100: { type: 'number' },
+          fiber100: { type: 'number' },
                   source: { type: 'string', enum: ['my', 'off', 'ai'] },
                   confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
                 },

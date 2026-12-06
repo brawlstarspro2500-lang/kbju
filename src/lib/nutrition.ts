@@ -10,6 +10,8 @@ export interface Macros {
   protein: number
   fat: number
   carbs: number
+  /** Клетчатка, г (необязательно: у старых записей и продуктов её нет). */
+  fiber?: number
 }
 
 export interface BodyParams {

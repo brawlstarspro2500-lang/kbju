@@ -16,10 +16,14 @@ import WaterCard from '../components/WaterCard'
 import Reminders from '../components/Reminders'
 import { useFeatures } from '../components/FeaturesSection'
 import DayScoreSheet from './DayScoreSheet'
+import WeekStrip from '../components/WeekStrip'
+import MonthCalendar from '../components/MonthCalendar'
+import RecentDishes from '../components/RecentDishes'
 import type { Tab } from '../components/TabBar'
 
 /** Главная: сегодняшний день одним взглядом. */
-export default function HomeScreen({ go, openAssistant }: { go: (t: Tab) => void; openAssistant: () => void }) {
+export default function HomeScreen({ go, openAssistant, openDay }: { go: (t: Tab) => void; openAssistant: () => void; openDay: (d: string) => void }) {
+  const [calendar, setCalendar] = useState(false)
   const { today, tick } = useToday()
   const prefs = usePrefs()
   const profile = useSetting('profile')
@@ -36,9 +40,12 @@ export default function HomeScreen({ go, openAssistant }: { go: (t: Tab) => void
   return (
     <>
       <header className="home-head">
-        <div className="muted home-date">{dateTitle}</div>
+        <button className="muted home-date as-plain" onClick={() => setCalendar(true)}>
+          {dateTitle} ▾
+        </button>
         <h1 className="large-title flush">Сегодня</h1>
       </header>
+      <WeekStrip today={today} onPick={openDay} onMore={() => setCalendar(true)} />
 
       {showRing ? (
         <MacroSummary eaten={eaten} target={effectiveTargets(profile)} hideKcal={prefs.hideCalories} />
@@ -79,6 +86,8 @@ export default function HomeScreen({ go, openAssistant }: { go: (t: Tab) => void
 
       <BackupReminder />
 
+      <RecentDishes today={today} hideKcal={prefs.hideCalories} />
+
       <section className="section">
         <h2 className="section-title">Приёмы пищи</h2>
         <div className="group">
@@ -98,6 +107,7 @@ export default function HomeScreen({ go, openAssistant }: { go: (t: Tab) => void
         </div>
       </section>
 
+      {calendar && <MonthCalendar value={today} onPick={(d) => { setCalendar(false); openDay(d) }} onClose={() => setCalendar(false)} />}
       {scoreOpen && <DayScoreSheet date={today} entries={entries} profile={profile} onClose={() => setScoreOpen(false)} />}
     </>
   )

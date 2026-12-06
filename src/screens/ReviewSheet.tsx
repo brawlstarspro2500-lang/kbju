@@ -1,3 +1,4 @@
+import { per100Of } from '../lib/food'
 import { useState } from 'react'
 import type { AiResult, Confidence, FoodSource } from '../ai'
 import type { Food, MealType } from '../db/db'
@@ -191,7 +192,7 @@ export default function ReviewSheet({
                 key: Date.now(),
                 name: f.name,
                 grams: String(grams),
-                per100: { kcal: f.kcal, protein: f.protein, fat: f.fat, carbs: f.carbs },
+                per100: per100Of(f),
                 ai: false,
                 foodId: f.id,
               },

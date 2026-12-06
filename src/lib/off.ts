@@ -45,6 +45,7 @@ export function parseOffResponse(json: unknown, barcode: string): OffResult {
   const protein = num(n['proteins_100g'])
   const fat = num(n['fat_100g'])
   const carbs = num(n['carbohydrates_100g'])
+  const fiber = num(n['fiber_100g'])
 
   const name =
     str(p.product_name_ru) ?? str(p.product_name) ?? str(p.generic_name_ru) ?? str(p.generic_name) ?? `Товар ${barcode}`
@@ -68,6 +69,7 @@ export function parseOffResponse(json: unknown, barcode: string): OffResult {
       protein: round1(values.protein),
       fat: round1(values.fat),
       carbs: round1(values.carbs),
+      ...(fiber !== undefined && fiber <= 100 ? { fiber: round1(fiber) } : {}),
       incomplete,
     },
   }
@@ -129,7 +131,13 @@ export function parseOffSearch(json: unknown): OffSearchItem[] {
       name: name.slice(0, 80),
       brand: brand || undefined,
       code: str(p.code),
-      per100: { kcal: Math.round(per100.kcal!), protein: round1(per100.protein!), fat: round1(per100.fat!), carbs: round1(per100.carbs!) },
+      per100: {
+        kcal: Math.round(per100.kcal!),
+        protein: round1(per100.protein!),
+        fat: round1(per100.fat!),
+        carbs: round1(per100.carbs!),
+        ...(num(n['fiber_100g']) !== undefined && num(n['fiber_100g'])! <= 100 ? { fiber: round1(num(n['fiber_100g'])!) } : {}),
+      },
     })
     if (out.length >= 5) break
   }

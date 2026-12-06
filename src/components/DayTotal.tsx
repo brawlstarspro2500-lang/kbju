@@ -25,13 +25,14 @@ export default function DayTotal({
   const protein = useCountUp(total.protein)
   const fat = useCountUp(total.fat)
   const carbs = useCountUp(total.carbs)
+  const fiber = useCountUp(total.fiber ?? 0)
   return (
     <div className="day-total" aria-label={title}>
       <div className="day-total-title">
         {title}
         {approx && <span className="badge">есть примерные значения</span>}
       </div>
-      <div className={'day-total-grid' + (hideKcal ? ' three' : '')}>
+      <div className={'day-total-grid' + (hideKcal ? ' four' : ' five')}>
         {!hideKcal && (
           <div>
             <b>
@@ -61,6 +62,13 @@ export default function DayTotal({
             {fmt(carbs)}
           </b>
           <span>углев., г</span>
+        </div>
+        <div>
+          <b style={{ color: 'var(--fiber)' }}>
+            {pre}
+            {fmt(fiber)}
+          </b>
+          <span>клетч., г</span>
         </div>
       </div>
       {onOpen && (
