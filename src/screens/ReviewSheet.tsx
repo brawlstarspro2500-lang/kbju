@@ -8,6 +8,9 @@ import { fmt, parseNum } from '../lib/num'
 import Sheet from '../components/Sheet'
 import { Section, Segmented } from '../components/ui'
 import PickFoodSheet from './PickFoodSheet'
+import { combineItems } from '../lib/combine'
+import { usePrefs } from '../settings/prefs'
+import { haptic } from '../design/haptics'
 
 interface Row {
   key: number
@@ -19,6 +22,8 @@ interface Row {
   /** true — распознано ИИ (значения примерные). */
   ai: boolean
   foodId?: string
+  gramsMin?: number
+  gramsMax?: number
 }
 
 const CONF_LABEL: Record<Confidence, string> = { high: 'уверенно', medium: 'примерно', low: 'не уверен' }
@@ -31,20 +36,31 @@ export default function ReviewSheet({
   result,
   onClose,
   onDone,
+  thumb,
+  onRefine,
 }: {
   date: string
   meal: MealType
   result: AiResult
   onClose: () => void
   onDone: () => void
+  /** Миниатюра фото — сохраняется в записи, только если включено в настройках. */
+  thumb?: string
+  /** Ответ на уточняющий вопрос ИИ → пересчитать. */
+  onRefine?: (answer: string) => Promise<void>
 }) {
+  const prefs = usePrefs()
   const [rows, setRows] = useState<Row[]>(() =>
-    result.items.map((it, i) => ({ key: i, name: it.name, grams: String(it.grams), per100: it.per100, confidence: it.confidence, source: it.source, ai: true })),
+    result.items.map((it, i) => ({ key: i, name: it.name, grams: String(it.grams), gramsMin: it.gramsMin, gramsMax: it.gramsMax, per100: it.per100, confidence: it.confidence, source: it.source, ai: true })),
   )
   const [mealSel, setMealSel] = useState<MealType>(meal)
   const [picking, setPicking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [dishName, setDishName] = useState(result.dishName ?? '')
+  const [asDish, setAsDish] = useState(!!result.dishName && result.items.length > 1)
+  const [answer, setAnswer] = useState('')
+  const [refining, setRefining] = useState(false)
 
   const update = (key: number, patch: Partial<Row>) => {
     setError(null)
@@ -61,19 +77,33 @@ export default function ReviewSheet({
       const err = validateGrams(parseNum(r.grams))
       if (err) return setError(`${r.name}: ${err.toLowerCase()}`)
     }
+    if (asDish && rows.length > 1 && !dishName.trim()) return setError('Введите название блюда')
     setSaving(true)
+    const photo = prefs.saveThumbnails && thumb ? { photo: thumb } : {}
+    const demo = result.demo ? { demo: true } : {}
     try {
-      await addEntries(
-        rows.map((r) => ({
-          date,
-          meal: mealSel,
-          name: r.name.trim(),
-          grams: parseNum(r.grams)!,
-          per100: r.per100,
-          approx: r.ai,
-          ...(r.foodId ? { foodId: r.foodId } : {}),
-        })),
-      )
+      if (asDish && rows.length > 1) {
+        const parts = rows.map((r) => ({ name: r.name.trim(), grams: parseNum(r.grams)!, per100: r.per100 }))
+        const c = combineItems(parts)
+        await addEntries([
+          { date, meal: mealSel, name: dishName.trim(), grams: c.grams, per100: c.per100, approx: true, ingredients: parts.map((x) => ({ name: x.name, grams: x.grams })), ...photo, ...demo },
+        ])
+      } else {
+        await addEntries(
+          rows.map((r, i) => ({
+            date,
+            meal: mealSel,
+            name: r.name.trim(),
+            grams: parseNum(r.grams)!,
+            per100: r.per100,
+            approx: r.ai,
+            ...(r.foodId ? { foodId: r.foodId } : {}),
+            ...(i === 0 ? photo : {}),
+            ...demo,
+          })),
+        )
+      }
+      haptic('success')
       onDone()
     } catch {
       setError('Не удалось сохранить. Ничего не записано — попробуйте ещё раз.')
@@ -83,6 +113,29 @@ export default function ReviewSheet({
 
   return (
     <Sheet title="Проверьте" onClose={onClose} closeLabel="Назад" action={{ label: 'Добавить', onClick: save, disabled: saving }}>
+      {result.demo && <div className="card notice warn"><b>ДЕМО-РЕЖИМ.</b> Это пример ответа без настоящего ИИ — цифры выдуманы. Выберите провайдера ИИ в Настройках.</div>}
+      {result.question && onRefine && (
+        <div className="card question">
+          <div className="question-q">🤔 {result.question}</div>
+          <div className="question-row">
+            <input value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Ваш ответ" aria-label="Ответ на вопрос ИИ" />
+            <button
+              className="btn small"
+              disabled={!answer.trim() || refining}
+              onClick={async () => {
+                setRefining(true)
+                try {
+                  await onRefine(answer.trim())
+                } finally {
+                  setRefining(false)
+                }
+              }}
+            >
+              {refining ? '…' : 'Уточнить'}
+            </button>
+          </div>
+        </div>
+      )}
       <div className="card notice">
         Значения со знаком ≈ — <b>примерная оценка ИИ</b>. Поправьте названия и граммы — КБЖУ пересчитаются. Без нажатия «Добавить» ничего не
         сохранится.
@@ -94,6 +147,17 @@ export default function ReviewSheet({
           </>
         )}
       </div>
+
+      {rows.length > 1 && (
+        <div className="card dish-box">
+          <label className="dish-toggle">
+            <input type="checkbox" className="switch" checked={asDish} onChange={(e) => setAsDish(e.target.checked)} />
+            <span>Записать одним блюдом</span>
+          </label>
+          {asDish && <input className="review-name" value={dishName} onChange={(e) => setDishName(e.target.value)} placeholder="Название блюда" aria-label="Название блюда" />}
+          <div className="muted small">{asDish ? 'Ингредиенты сохранятся в записи — их видно в подробностях.' : 'Каждый ингредиент — отдельной строкой.'}</div>
+        </div>
+      )}
 
       {rows.map((r) => {
         const m = macrosFor(r.per100, parseNum(r.grams) ?? 0)
@@ -130,6 +194,18 @@ export default function ReviewSheet({
               {r.ai && r.confidence && <span className={'badge conf-' + r.confidence}>{CONF_LABEL[r.confidence]}</span>}
               {!r.ai && <span className="badge">из моих продуктов</span>}
             </div>
+            {r.gramsMin !== undefined && r.gramsMax !== undefined && (
+              <div className="range">
+                <span className="muted small">Оценка порции: {fmt(r.gramsMin)}–{fmt(r.gramsMax)} г</span>
+                <div className="chips">
+                  {[r.gramsMin, Math.round((r.gramsMin + r.gramsMax) / 2), r.gramsMax].map((g) => (
+                    <button key={g} className="chip" onClick={() => update(r.key, { grams: String(g) })}>
+                      {fmt(g)} г
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="review-macros">
               <b>
                 {pre}
@@ -140,6 +216,7 @@ export default function ReviewSheet({
                 {fmt(m.protein, 1)} · Ж {pre}
                 {fmt(m.fat, 1)} · У {pre}
                 {fmt(m.carbs, 1)}
+                {m.fiber ? ` · К ${pre}${fmt(m.fiber, 1)}` : ''}
               </span>
             </div>
             <div className="muted small">
@@ -178,7 +255,7 @@ export default function ReviewSheet({
       {error && <p className="error-text">{error}</p>}
       <div className="actions">
         <button className="btn wide" onClick={save} disabled={saving || rows.length === 0}>
-          Добавить в дневник{rows.length ? ` (${rows.length})` : ''}
+          {asDish && rows.length > 1 ? 'Добавить блюдо в дневник' : `Добавить в дневник${rows.length ? ` (${rows.length})` : ''}`}
         </button>
       </div>
 

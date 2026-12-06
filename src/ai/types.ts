@@ -1,6 +1,7 @@
 // Общие типы распознавания еды по фото. Не зависят от провайдера (Gemini или другой).
 import type { Per100 } from '../lib/food'
 import type { DayScoreInput, DayScoreResult } from './score'
+import type { AssistantConfig, AssistantTools, AssistantTurn } from './assistant'
 
 export type Confidence = 'high' | 'medium' | 'low'
 
@@ -8,6 +9,9 @@ export interface AiFoodItem {
   name: string
   /** Примерный вес порции на фото, г. */
   grams: number
+  /** Диапазон оценки веса, если порция неясна. */
+  gramsMin?: number
+  gramsMax?: number
   /** Примерные КБЖУ на 100 г. */
   per100: Per100
   confidence: Confidence
@@ -23,6 +27,12 @@ export interface AiResult {
   dropped: number
   /** Короткий комментарий ИИ (необязательно). */
   comment?: string
+  /** Название блюда целиком («Плов с курицей»), если на фото одно блюдо из нескольких ингредиентов. */
+  dishName?: string
+  /** Уточняющий вопрос ИИ, если без ответа оценка будет сильно неточной. */
+  question?: string
+  /** Результат демо-режима (не настоящий ИИ). */
+  demo?: boolean
 }
 
 export type AiErrorKind =
@@ -76,4 +86,6 @@ export interface AiProvider {
   scoreDay(input: DayScoreInput, opts: AiCallOptions): Promise<DayScoreResult>
   /** Маленький пробный запрос: ключ рабочий и модель доступна. */
   check(opts: AiCallOptions): Promise<void>
+  /** Один ответ помощника (с вызовами функций приложения). История — в формате этого провайдера. */
+  assistantTurn(history: unknown[], userText: string, tools: AssistantTools, opts: AiCallOptions, cfg: AssistantConfig): Promise<AssistantTurn>
 }

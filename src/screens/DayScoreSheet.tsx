@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { aiProvider, AiError } from '../ai'
+import { AiError } from '../ai'
+import { useAi } from '../ai/registry'
+import { usePrefs } from '../settings/prefs'
 import { entriesHash, scoreLabel } from '../ai/score'
 import { db, setSetting, type Entry, type Profile } from '../db/db'
 import { useSetting } from '../db/hooks'
@@ -8,16 +10,15 @@ import { MEAL_LABEL, sumWater } from '../db/repo'
 import { macrosFor, sumEntries } from '../lib/food'
 import { fmt } from '../lib/num'
 import { dayLabel, todayStr } from '../lib/date'
-import { getApiKey } from '../lib/secret'
 import { effectiveTargets } from '../lib/targets'
-import { useAiModel, useApiKey } from '../components/AiSettings'
 import { useFeatures } from '../components/FeaturesSection'
 import Sheet from '../components/Sheet'
 
 /** Итоги дня: КБЖУ против нормы и оценка полезности 1–100 от ИИ. */
 export default function DayScoreSheet({ date, entries, profile, onClose }: { date: string; entries: Entry[]; profile: Profile | null; onClose: () => void }) {
-  const key = useApiKey()
-  const model = useAiModel()
+  const ai = useAi()
+  const prefs = usePrefs()
+  const key = ai.ready
   const features = useFeatures()
   const scores = useSetting('dayScores')
   const waterMl = useLiveQuery(async () => sumWater(await db.water.where('date').equals(date).toArray()), [date])
@@ -26,6 +27,7 @@ export default function DayScoreSheet({ date, entries, profile, onClose }: { dat
 
   const totals = sumEntries(entries)
   const targets = profile ? effectiveTargets(profile) : null
+  const tgt = prefs.showTargets ? targets : null
   const isToday = date === todayStr()
   const water = features?.water ? { waterMl: waterMl ?? 0, waterGoalMl: features.waterGoalMl } : {}
   const hash = entriesHash(entries.map((e) => ({ name: e.name, grams: e.grams })), features?.water ? String(Math.round((waterMl ?? 0) / 250)) : '')
@@ -37,17 +39,16 @@ export default function DayScoreSheet({ date, entries, profile, onClose }: { dat
     setBusy(true)
     setError(null)
     try {
-      const r = await aiProvider.scoreDay(
+      const r = await ai.scoreDay(
         {
           date,
           isToday,
           goal: profile?.goal ?? null,
-          targets,
+          targets: prefs.showTargets ? targets : null,
           totals,
           items: entries.map((e) => ({ meal: MEAL_LABEL[e.meal], name: e.name, grams: e.grams, kcal: macrosFor(e.per100, e.grams).kcal })),
           ...water,
         },
-        { apiKey: getApiKey(), model },
       )
       // Храним последние 60 оценок, чтобы не тратить лимит на повторные запросы.
       const next = { ...(scores ?? {}), [date]: { hash, ...r, at: Date.now() } }
@@ -76,14 +77,16 @@ export default function DayScoreSheet({ date, entries, profile, onClose }: { dat
       <section className="section">
         <h2 className="section-title">КБЖУ за день</h2>
         <div className="group">
-          {row('Калории', totals.kcal, targets?.kcal, 'ккал')}
-          {row('Белки', totals.protein, targets?.protein, 'г')}
-          {row('Жиры', totals.fat, targets?.fat, 'г')}
-          {row('Углеводы', totals.carbs, targets?.carbs, 'г')}
+          {row('Калории', totals.kcal, tgt?.kcal, 'ккал')}
+          {row('Белки', totals.protein, tgt?.protein, 'г')}
+          {row('Жиры', totals.fat, tgt?.fat, 'г')}
+          {row('Углеводы', totals.carbs, tgt?.carbs, 'г')}
+          {row('Клетчатка', totals.fiber ?? 0, undefined, 'г')}
           {features?.water && row('Вода', waterMl ?? 0, features.waterGoalMl, 'мл')}
         </div>
       </section>
 
+      {prefs.showScore && (
       <section className="section">
         <h2 className="section-title">Насколько полезно</h2>
         {entries.length === 0 ? (
@@ -114,7 +117,7 @@ export default function DayScoreSheet({ date, entries, profile, onClose }: { dat
               ИИ посмотрит, что вы ели, и оценит день от 1 до 100: качество продуктов, баланс КБЖУ, норму калорий
               {features?.water ? ' и воду' : ''}. Названия блюд и цифры дня отправляются в Google Gemini.
             </p>
-            {!key && <p className="error-text">Нужен ключ Gemini: Настройки → «Распознавание по фото».</p>}
+            {!key && <p className="error-text">Нужен ИИ: Настройки → ИИ (Gemini — бесплатно).</p>}
             {error && <p className="error-text">{error}</p>}
             <button className="btn wide" onClick={rate} disabled={!key || busy}>
               {busy ? 'Оцениваем…' : 'Оценить день'}
@@ -127,6 +130,7 @@ export default function DayScoreSheet({ date, entries, profile, onClose }: { dat
           </button>
         )}
       </section>
+      )}
     </Sheet>
   )
 }

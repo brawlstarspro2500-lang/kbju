@@ -52,6 +52,12 @@ export interface Entry {
   dishId?: string
   /** Значения примерные (распознаны ИИ). */
   approx?: boolean
+  /** Блюдо из нескольких ингредиентов (как распознал ИИ). */
+  ingredients?: { name: string; grams: number }[]
+  /** Миниатюра фото (data:image/jpeg), если включено сохранение миниатюр. */
+  photo?: string
+  /** Запись сделана в демо-режиме (не настоящий ИИ). */
+  demo?: boolean
   createdAt: number
 }
 
@@ -115,6 +121,8 @@ export interface SettingsMap {
   dayScores: Record<string, DayScore>
   /** Настройки отображения и ИИ (см. src/settings/prefs.ts). */
   prefs: unknown
+  /** Модели ИИ по провайдерам (не секрет). */
+  aiModels: Record<string, string>
 }
 
 export interface SettingRow {
@@ -129,6 +137,7 @@ export class KbjuDB extends Dexie {
   entries!: Table<Entry, string>
   weights!: Table<WeightRecord, string>
   water!: Table<WaterRecord, string>
+  aicache!: Table<{ key: string; at: number; value: unknown }, string>
 
   constructor(name = 'kbju') {
     super(name)
@@ -142,6 +151,10 @@ export class KbjuDB extends Dexie {
     // Версия 2: учёт воды. Только добавляем — старые таблицы и данные не трогаем.
     this.version(2).stores({
       water: 'id, date',
+    })
+    // Версия 3: кэш ответов ИИ (повторный запрос того же фото/текста не тратит лимит). Только добавляем.
+    this.version(3).stores({
+      aicache: 'key, at',
     })
   }
 }

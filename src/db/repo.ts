@@ -34,6 +34,9 @@ export interface NewEntry {
   foodId?: string
   dishId?: string
   approx?: boolean
+  ingredients?: { name: string; grams: number }[]
+  photo?: string
+  demo?: boolean
 }
 
 export async function addEntry(e: NewEntry): Promise<string> {

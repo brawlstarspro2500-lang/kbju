@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import type { Food, MealType } from '../db/db'
 import { MEALS, addEntry, mealByTime } from '../db/repo'
 import { todayStr } from '../lib/date'
-import { useApiKey } from '../components/AiSettings'
+import { useAi } from '../ai/registry'
 import { Segmented } from '../components/ui'
 import PhotoSheet from './PhotoSheet'
 import TextAiSheet from './TextAiSheet'
@@ -12,7 +12,7 @@ import PortionSheet from './PortionSheet'
 
 /** Сканер — главный способ добавить еду: камера, галерея, штрихкод, текст, помощник. */
 export default function ScannerScreen({ openAssistant }: { openAssistant: () => void }) {
-  const key = useApiKey()
+  const key = useAi().ready
   const [meal, setMeal] = useState<MealType>(mealByTime())
   const [photo, setPhoto] = useState<{ file?: File } | null>(null)
   const [text, setText] = useState(false)

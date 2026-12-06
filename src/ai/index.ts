@@ -1,4 +1,2 @@
-// Единая точка входа для ИИ. Чтобы сменить провайдера — поменяйте его здесь.
-import { gemini } from './gemini'
-export const aiProvider = gemini
+// Точка входа ИИ. Провайдер выбирается в Настройках — см. registry.ts (useAi).
 export * from './types'

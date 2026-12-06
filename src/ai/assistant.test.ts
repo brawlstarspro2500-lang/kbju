@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { askAssistant, replyText, trimHistory, type AssistantTools, type GeminiContent } from './assistant'
+import { askAssistant, assistantSystem, replyText, toolDefs, trimHistory, type AssistantTools, type GeminiContent } from './assistant'
 
 type Body = { contents: GeminiContent[]; toolConfig: { functionCallingConfig: { mode: string } } }
 
@@ -21,6 +21,7 @@ function tools(over: Partial<AssistantTools> = {}): AssistantTools & { proposed:
     searchMyFoods: vi.fn(async () => []),
     searchOpenFoodFacts: vi.fn(async () => ({ results: [{ name: 'Гречка', per100: { kcal: 335, protein: 12.6, fat: 3.3, carbs: 60.7 } }] })),
     getDaySummary: vi.fn(async () => ({ eaten: { kcal: 500 } })),
+    getWeekSummary: vi.fn(async () => []),
     proposeEntries: (r, meal) => proposed.push({ r, meal }),
     ...over,
   }
@@ -106,5 +107,19 @@ describe('ИИ-помощник', () => {
 
   it('текст ответа без «мыслей» и разметки', () => {
     expect(replyText({ role: 'model', parts: [{ text: 'думаю', thought: true }, { text: '## Итог\n**200** ккал' }] })).toBe('Итог\n200 ккал')
+  })
+})
+
+describe('доступ к дневнику', () => {
+  it('без разрешения функции дневника не объявляются вовсе', () => {
+    expect(toolDefs(false).map((t) => t.name)).toEqual(['search_my_foods', 'search_open_food_facts', 'propose_entries'])
+    expect(toolDefs(true).map((t) => t.name)).toContain('get_week_summary')
+    expect(assistantSystem(false)).toMatch(/нет/)
+  })
+  it('Gemini получает только разрешённые функции', async () => {
+    const g = fakeGemini([[{ text: 'ok' }]])
+    await askAssistant([], 'x', tools(), opts(g.fetchFn), { diaryAccess: false })
+    const names = (g.bodies[0] as unknown as { tools: { functionDeclarations: { name: string }[] }[] }).tools[0].functionDeclarations.map((d) => d.name)
+    expect(names).not.toContain('get_day_summary')
   })
 })

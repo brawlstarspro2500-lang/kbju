@@ -180,3 +180,23 @@ describe('распознавание текста', () => {
     await expect(gemini.recognizeText('погода в Амстердаме', { apiKey: 'K', model: 'm', fetchFn })).rejects.toMatchObject({ kind: 'no_food' })
   })
 })
+
+describe('блюдо, диапазон порции, уточнение', () => {
+  it('название блюда, вопрос и корректный диапазон', () => {
+    const r = parseFoodJson({ isFood: true, dishName: ' Плов с курицей ', question: 'Сколько ложек масла?', items: [{ ...item, grams: 200, gramsMin: 150, gramsMax: 260 }] })
+    expect(r.dishName).toBe('Плов с курицей')
+    expect(r.question).toBe('Сколько ложек масла?')
+    expect(r.items[0]).toMatchObject({ grams: 200, gramsMin: 150, gramsMax: 260 })
+  })
+  it('бессмысленный диапазон отбрасывается, а позиция остаётся', () => {
+    const r = parseFoodJson({ isFood: true, items: [{ ...item, grams: 200, gramsMin: 250, gramsMax: 150 }, { ...item, grams: 200, gramsMin: 220, gramsMax: 300 }] })
+    expect(r.items).toHaveLength(2)
+    expect(r.items[0].gramsMin).toBeUndefined()
+    expect(r.items[1].gramsMin).toBeUndefined() // оценка вне диапазона
+  })
+  it('клетчатка принимается, если правдоподобна', () => {
+    const r = parseFoodJson({ isFood: true, items: [{ ...item, fiber100: 2.7 }, { ...item, fiber100: 400 }] })
+    expect(r.items[0].per100.fiber).toBe(2.7)
+    expect(r.items[1].per100.fiber).toBeUndefined()
+  })
+})

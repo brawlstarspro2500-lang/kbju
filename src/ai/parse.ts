@@ -42,9 +42,15 @@ export function parseFoodJson(data: unknown): AiResult {
       continue
     }
     const confidence = CONF.includes(r.confidence as Confidence) ? (r.confidence as Confidence) : 'low'
+    // Диапазон веса: берём, только если он осмысленный (мин ≤ оценка ≤ макс).
+    const gMin = num(r.gramsMin)
+    const gMax = num(r.gramsMax)
+    const g = Math.round(grams!)
+    const range = gMin !== null && gMax !== null && gMin > 0 && gMin <= g && g <= gMax && gMax <= 5000 && gMax > gMin ? { gramsMin: Math.round(gMin), gramsMax: Math.round(gMax) } : {}
     items.push({
       name,
-      grams: Math.round(grams!),
+      grams: g,
+      ...range,
       per100: {
         kcal: Math.round(per100.kcal!),
         protein: round1(per100.protein!),
@@ -61,5 +67,7 @@ export function parseFoodJson(data: unknown): AiResult {
     throw new AiError('no_food', 'ИИ не нашёл здесь еды. Сфотографируйте тарелку поближе или опишите блюдо подробнее.')
   }
   const comment = typeof d.comment === 'string' && d.comment.trim() ? d.comment.trim().slice(0, 300) : undefined
-  return { items, dropped, comment }
+  const dishName = typeof d.dishName === 'string' && d.dishName.trim() ? d.dishName.trim().slice(0, 80) : undefined
+  const question = typeof d.question === 'string' && d.question.trim() ? d.question.trim().slice(0, 200) : undefined
+  return { items, dropped, comment, ...(dishName ? { dishName } : {}), ...(question ? { question } : {}) }
 }

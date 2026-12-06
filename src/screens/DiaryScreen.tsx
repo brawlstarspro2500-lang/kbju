@@ -95,6 +95,7 @@ export default function DiaryScreen({ date, setDate }: { date: string; setDate: 
                       <span className="item-name">
                         {e.name}
                         {e.approx && <span className="badge">≈</span>}
+                        {e.demo && <span className="badge demo">ДЕМО</span>}
                       </span>
                       <span className="item-sub">
                         {fmt(e.grams)} г · Б {fmt(m.protein, 1)} · Ж {fmt(m.fat, 1)} · У {fmt(m.carbs, 1)}{m.fiber ? ` · К ${fmt(m.fiber, 1)}` : ""}

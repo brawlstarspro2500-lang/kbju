@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { aiProvider, AiError, type AiResult } from '../ai'
+import { AiError, type AiResult } from '../ai'
+import { useAi } from '../ai/registry'
 import type { MealType } from '../db/db'
 import { MEAL_LABEL } from '../db/repo'
 import { shrinkPhoto } from '../lib/image'
-import { getApiKey } from '../lib/secret'
-import { useAiModel, useApiKey } from '../components/AiSettings'
+import { haptic } from '../design/haptics'
+import Shimmer from '../design/Shimmer'
 import Sheet from '../components/Sheet'
+import ConsentSheet from '../components/ConsentSheet'
 import ReviewSheet from './ReviewSheet'
 
-/** Фото еды → ИИ → экран проверки. Ничего не сохраняется без подтверждения. */
+type Photo = { base64: string; mimeType: string; previewUrl: string; thumb: string }
+
+/** Фото еды → ИИ → экран проверки (черновик записи). Ничего не сохраняется без подтверждения. */
 export default function PhotoSheet({
   date,
   meal,
@@ -18,18 +22,18 @@ export default function PhotoSheet({
 }: {
   date: string
   meal: MealType
-  /** Фото, уже снятое кнопкой на главном экране. */
+  /** Фото, уже снятое кнопкой на главном экране или в Сканере. */
   initialFile?: File
   onClose: () => void
   onDone: () => void
 }) {
-  const key = useApiKey()
-  const model = useAiModel()
-  const [photo, setPhoto] = useState<{ base64: string; mimeType: string; previewUrl: string } | null>(null)
+  const ai = useAi()
+  const [photo, setPhoto] = useState<Photo | null>(null)
   const [caption, setCaption] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<AiResult | null>(null)
+  const [consent, setConsent] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
   const cameraRef = useRef<HTMLInputElement>(null)
   const galleryRef = useRef<HTMLInputElement>(null)
@@ -50,14 +54,17 @@ export default function PhotoSheet({
     }
   }
 
-  async function recognize() {
+  async function recognize(extra = '', consented = false) {
     if (!photo || busy) return
+    if (!ai.photoConsent && !consented) return setConsent(true)
     setBusy(true)
     setError(null)
     const ctrl = new AbortController()
     abortRef.current = ctrl
     try {
-      const r = await aiProvider.recognize(photo, caption, { apiKey: getApiKey(), model, signal: ctrl.signal })
+      const text = [caption, extra].filter((s) => s.trim()).join('. ')
+      const r = await ai.recognize(photo, text, ctrl.signal)
+      haptic('success')
       setResult(r)
     } catch (e) {
       if (!ctrl.signal.aborted) setError(e instanceof AiError ? e.message : 'Что-то пошло не так. Попробуйте ещё раз.')
@@ -74,10 +81,10 @@ export default function PhotoSheet({
 
   return (
     <Sheet title={`Фото · ${MEAL_LABEL[meal]}`} onClose={cancel}>
-      {!key && (
+      {!ai.ready && (
         <div className="card notice warn">
-          Чтобы распознавать еду по фото, добавьте бесплатный ключ Gemini: вкладка <b>Настройки</b> → «Распознавание по фото». Без ключа
-          всё остальное работает как обычно.
+          Чтобы распознавать еду по фото, выберите ИИ и добавьте ключ: <b>Настройки → ИИ</b> (Gemini — бесплатно). Или включите «Демо», чтобы
+          посмотреть, как это работает.
         </div>
       )}
 
@@ -85,49 +92,97 @@ export default function PhotoSheet({
       <input ref={galleryRef} type="file" accept="image/*" hidden onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = '' }} />
 
       {photo ? (
-        <div className="photo-preview">
+        <div className={'photo-preview' + (busy ? ' scanning' : '')}>
           <img src={photo.previewUrl} alt="Фото еды" />
+          {busy && (
+            <div className="scan-overlay" aria-hidden>
+              <div className="scan-grid-lines" />
+              <div className="scan-beam" />
+              <i className="corner tl" />
+              <i className="corner tr" />
+              <i className="corner bl" />
+              <i className="corner br" />
+            </div>
+          )}
         </div>
       ) : (
         <div className="photo-empty muted">Сфотографируйте тарелку сверху, целиком</div>
       )}
-      <div className="btn-row">
-        <button className="btn secondary" onClick={() => cameraRef.current?.click()} disabled={busy}>
-          📷 {photo ? 'Переснять' : 'Камера'}
-        </button>
-        <button className="btn secondary" onClick={() => galleryRef.current?.click()} disabled={busy}>
-          🖼 Галерея
-        </button>
-      </div>
 
-      <section className="section">
-        <h2 className="section-title">Подпись (необязательно)</h2>
-        <div className="group">
-          <textarea
-            className="caption"
-            rows={2}
-            maxLength={500}
-            placeholder="Например: гречка 200 г, жарено на масле"
-            value={caption}
-            onChange={(e) => setCaption(e.target.value)}
-            disabled={busy}
-          />
+      {busy ? (
+        <div className="card">
+          <div className="scan-status">
+            <span className="pulse-dot" /> {ai.info.title} анализирует фото…
+          </div>
+          <Shimmer lines={3} />
         </div>
-        <p className="section-footer">Вес и способ приготовления из подписи ИИ учтёт в первую очередь — так точнее.</p>
-      </section>
+      ) : (
+        <>
+          <div className="btn-row">
+            <button className="btn secondary" onClick={() => cameraRef.current?.click()}>
+              📷 {photo ? 'Переснять' : 'Камера'}
+            </button>
+            <button className="btn secondary" onClick={() => galleryRef.current?.click()}>
+              🖼 Галерея
+            </button>
+          </div>
+          <section className="section">
+            <h2 className="section-title">Подпись (необязательно)</h2>
+            <div className="group">
+              <textarea
+                className="caption"
+                rows={2}
+                maxLength={500}
+                placeholder="Например: гречка 200 г, жарено на масле"
+                value={caption}
+                onChange={(e) => setCaption(e.target.value)}
+              />
+            </div>
+            <p className="section-footer">Вес и способ приготовления из подписи ИИ учтёт в первую очередь — так точнее.</p>
+          </section>
+        </>
+      )}
 
       {error && <div className="card notice warn">{error}</div>}
 
       <div className="actions">
-        <button className="btn wide" onClick={recognize} disabled={!photo || !key || busy}>
-          {busy ? 'Распознаём… обычно 5–20 секунд' : 'Распознать'}
-        </button>
-        <p className="muted center small">
-          Фото уменьшается и отправляется в Google Gemini без геометки. Не снимайте документы и людей. На телефоне фото не сохраняется.
-        </p>
+        {busy ? (
+          <button className="btn wide danger-plain" onClick={() => abortRef.current?.abort()}>
+            Отменить
+          </button>
+        ) : (
+          <button className="btn wide scan-cta" onClick={() => recognize()} disabled={!photo || !ai.ready}>
+            {ai.id === 'demo' ? 'Распознать (демо)' : 'Распознать'}
+          </button>
+        )}
+        <p className="muted center small">Результат — приблизительная оценка ИИ, не точное измерение. Вы проверите его перед записью.</p>
       </div>
 
-      {result && <ReviewSheet date={date} meal={meal} result={result} onClose={() => setResult(null)} onDone={onDone} />}
+      {consent && (
+        <ConsentSheet
+          provider={ai.id}
+          onClose={() => setConsent(false)}
+          onAllow={() => {
+            setConsent(false)
+            // Разрешение только что сохранено — запускаем распознавание сразу
+            void recognize('', true)
+          }}
+        />
+      )}
+      {result && (
+        <ReviewSheet
+          date={date}
+          meal={meal}
+          result={result}
+          thumb={photo?.thumb}
+          onClose={() => setResult(null)}
+          onDone={onDone}
+          onRefine={async (answer) => {
+            setResult(null)
+            await recognize(`Уточнение пользователя: ${answer}`)
+          }}
+        />
+      )}
     </Sheet>
   )
 }

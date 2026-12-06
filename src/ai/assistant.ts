@@ -1,4 +1,4 @@
-// ИИ-помощник (чат). «Мозг» — Gemini, а искать он может только через функции приложения:
+// ИИ-помощник (чат). «Мозг» — выбранный провайдер ИИ, а искать он может только через функции приложения:
 // ваши продукты, база Open Food Facts и данные дня. Сам он ничего не записывает —
 // предлагает записи, а вы подтверждаете их на экране проверки.
 import { call, extractText } from './gemini'
@@ -9,6 +9,8 @@ export interface AssistantTools {
   searchMyFoods(query: string): Promise<unknown>
   searchOpenFoodFacts(query: string): Promise<unknown>
   getDaySummary(): Promise<unknown>
+  /** Записи за последние 7 дней — для анализа разнообразия. */
+  getWeekSummary(): Promise<unknown>
   /** Показать пользователю предложение записей. Ничего не сохраняет. */
   proposeEntries(result: AiResult, meal: string | undefined): void
 }
@@ -18,19 +20,20 @@ export type GeminiContent = { role: 'user' | 'model'; parts: Record<string, unkn
 
 export interface AssistantTurn {
   reply: string
-  history: GeminiContent[]
+  /** История в формате конкретного провайдера (хранится как есть). */
+  history: unknown[]
   /** Сколько запросов к Gemini ушло на этот ответ. */
   requests: number
 }
 
-const MAX_TOOL_ROUNDS = 3
+export const MAX_TOOL_ROUNDS = 3
 
-export const ASSISTANT_SYSTEM = `Ты — помощник в личном дневнике питания (калории, белки, жиры, углеводы). Отвечай по-русски, коротко и по делу, обычным текстом без markdown-разметки (без звёздочек и решёток).
+const ASSISTANT_BASE = `Ты — помощник в личном дневнике питания (калории, белки, жиры, углеводы). Отвечай по-русски, коротко и по делу, обычным текстом без markdown-разметки (без звёздочек и решёток).
 
 Что ты умеешь:
 1) Отвечать, сколько КБЖУ в продукте или блюде — на 100 г и на обычную порцию.
 2) Добавлять съеденное: если пользователь пишет, что он съел или выпил, найди данные и вызови propose_entries. Пользователь сам проверит и подтвердит запись — никогда не пиши, что уже записал или сохранил.
-3) Рассказывать про текущий день: сколько съедено и сколько осталось до нормы (функция get_day_summary).
+3) Объяснять пищевую ценность и состав блюд, предлагать рецепты и идеи разнообразных приёмов пищи, помогать исправить ошибки распознавания.
 
 Где искать данные — по порядку:
 - search_my_foods — продукты и блюда пользователя (самый точный источник, source="my");
@@ -40,56 +43,69 @@ export const ASSISTANT_SYSTEM = `Ты — помощник в личном дн�
 Если вес не указан — возьми обычную порцию и скажи об этом. Приём пищи (meal) передавай, только если пользователь его назвал.
 Ты не врач; не давай медицинских советов.`
 
-const TOOLS = [
+/** Описание функций приложения — общее для всех провайдеров. */
+export interface ToolDef {
+  name: string
+  description: string
+  parameters: Record<string, unknown>
+}
+
+const ITEM_SCHEMA = {
+  type: 'object',
+  properties: {
+    name: { type: 'string' },
+    grams: { type: 'number' },
+    kcal100: { type: 'number' },
+    protein100: { type: 'number' },
+    fat100: { type: 'number' },
+    carbs100: { type: 'number' },
+    fiber100: { type: 'number' },
+    source: { type: 'string', enum: ['my', 'off', 'ai'] },
+    confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+  },
+  required: ['name', 'grams', 'kcal100', 'protein100', 'fat100', 'carbs100', 'source', 'confidence'],
+}
+
+const BASE_TOOLS: ToolDef[] = [
   {
-    functionDeclarations: [
-      {
-        name: 'search_my_foods',
-        description: 'Поиск среди продуктов и блюд, которые пользователь сохранил в приложении. Значения на 100 г.',
-        parametersJsonSchema: { type: 'object', properties: { query: { type: 'string', description: 'Название на русском' } }, required: ['query'] },
-      },
-      {
-        name: 'search_open_food_facts',
-        description: 'Поиск товаров в открытой базе Open Food Facts (в основном упакованные товары из магазинов). Значения на 100 г.',
-        parametersJsonSchema: { type: 'object', properties: { query: { type: 'string', description: 'Название товара, можно с брендом' } }, required: ['query'] },
-      },
-      {
-        name: 'get_day_summary',
-        description: 'Сегодняшние записи пользователя, сумма КБЖУ, норма и сколько осталось.',
-        parametersJsonSchema: { type: 'object', properties: {} },
-      },
-      {
-        name: 'propose_entries',
-        description: 'Предложить пользователю добавить съеденное в дневник. Откроется экран проверки, где он поправит и подтвердит.',
-        parametersJsonSchema: {
-          type: 'object',
-          properties: {
-            meal: { type: 'string', enum: ['breakfast', 'lunch', 'dinner', 'snack'] },
-            items: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  name: { type: 'string' },
-                  grams: { type: 'number' },
-                  kcal100: { type: 'number' },
-                  protein100: { type: 'number' },
-                  fat100: { type: 'number' },
-                  carbs100: { type: 'number' },
-          fiber100: { type: 'number' },
-                  source: { type: 'string', enum: ['my', 'off', 'ai'] },
-                  confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
-                },
-                required: ['name', 'grams', 'kcal100', 'protein100', 'fat100', 'carbs100', 'source', 'confidence'],
-              },
-            },
-          },
-          required: ['items'],
-        },
-      },
-    ],
+    name: 'search_my_foods',
+    description: 'Поиск среди продуктов и блюд, которые пользователь сохранил в приложении. Значения на 100 г.',
+    parameters: { type: 'object', properties: { query: { type: 'string', description: 'Название' } }, required: ['query'] },
+  },
+  {
+    name: 'search_open_food_facts',
+    description: 'Поиск товаров в открытой базе Open Food Facts (в основном упакованные товары из магазинов). Значения на 100 г.',
+    parameters: { type: 'object', properties: { query: { type: 'string', description: 'Название товара, можно с брендом' } }, required: ['query'] },
+  },
+  {
+    name: 'propose_entries',
+    description: 'Предложить пользователю добавить съеденное в дневник. Откроется экран проверки, где он поправит и подтвердит.',
+    parameters: {
+      type: 'object',
+      properties: { meal: { type: 'string', enum: ['breakfast', 'lunch', 'dinner', 'snack'] }, items: { type: 'array', items: ITEM_SCHEMA } },
+      required: ['items'],
+    },
   },
 ]
+
+const DIARY_TOOLS: ToolDef[] = [
+  { name: 'get_day_summary', description: 'Сегодняшние записи пользователя, сумма КБЖУ и клетчатки, норма и сколько осталось (если норма включена).', parameters: { type: 'object', properties: {} } },
+  { name: 'get_week_summary', description: 'Записи за последние 7 дней по дням — для анализа разнообразия питания.', parameters: { type: 'object', properties: {} } },
+]
+
+/** Функции дневника объявляются ТОЛЬКО если пользователь разрешил помощнику доступ к дневнику. */
+export function toolDefs(diaryAccess: boolean): ToolDef[] {
+  return diaryAccess ? [...BASE_TOOLS, ...DIARY_TOOLS] : BASE_TOOLS
+}
+
+export function assistantSystem(diaryAccess: boolean, lang: 'ru' | 'en' = 'ru'): string {
+  const diary = diaryAccess
+    ? '\nДоступ к дневнику разрешён: get_day_summary — сегодняшний день, get_week_summary — последние 7 дней (для анализа разнообразия).'
+    : '\nДоступа к дневнику у тебя нет: если спрашивают про записанное, скажи, что это можно включить в Настройках → ИИ → «Доступ помощника к дневнику».'
+  const language = lang === 'en' ? '\nAnswer in English.' : ''
+  return ASSISTANT_BASE + diary + language
+}
+
 
 /** Обрезаем старую историю, чтобы запросы не росли бесконечно. Режем только по сообщениям пользователя. */
 export function trimHistory(history: GeminiContent[], keepUserTurns = 6): GeminiContent[] {
@@ -110,7 +126,7 @@ export function replyText(content: GeminiContent | undefined): string {
   return t.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '').trim()
 }
 
-async function runTool(name: string, args: Record<string, unknown>, tools: AssistantTools): Promise<Record<string, unknown>> {
+export async function runTool(name: string, args: Record<string, unknown>, tools: AssistantTools): Promise<Record<string, unknown>> {
   try {
     switch (name) {
       case 'search_my_foods':
@@ -121,6 +137,8 @@ async function runTool(name: string, args: Record<string, unknown>, tools: Assis
       }
       case 'get_day_summary':
         return { summary: await tools.getDaySummary() }
+      case 'get_week_summary':
+        return { week: await tools.getWeekSummary() }
       case 'propose_entries': {
         const result = parseFoodJson({ isFood: true, items: args.items })
         const meal = typeof args.meal === 'string' ? args.meal : undefined
@@ -136,13 +154,27 @@ async function runTool(name: string, args: Record<string, unknown>, tools: Assis
 }
 
 /** Один ответ помощника на сообщение пользователя (с вызовами функций, не больше 3 кругов). */
-export async function askAssistant(history: GeminiContent[], userText: string, tools: AssistantTools, opts: AiCallOptions): Promise<AssistantTurn> {
+export interface AssistantConfig {
+  diaryAccess: boolean
+  lang?: 'ru' | 'en'
+}
+
+/** Gemini: один ответ помощника (с вызовами функций, не больше 3 кругов). */
+export async function askAssistant(
+  history: GeminiContent[],
+  userText: string,
+  tools: AssistantTools,
+  opts: AiCallOptions,
+  cfg: AssistantConfig = { diaryAccess: false },
+): Promise<AssistantTurn> {
+  const defs = toolDefs(cfg.diaryAccess)
+  const TOOLS = [{ functionDeclarations: defs.map((d) => ({ name: d.name, description: d.description, parametersJsonSchema: d.parameters })) }]
   const contents: GeminiContent[] = [...trimHistory(history), { role: 'user', parts: [{ text: userText.trim().slice(0, 2000) }] }]
   let requests = 0
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     const lastRound = round === MAX_TOOL_ROUNDS
     const json = (await call(opts, {
-      systemInstruction: { parts: [{ text: ASSISTANT_SYSTEM }] },
+      systemInstruction: { parts: [{ text: assistantSystem(cfg.diaryAccess, cfg.lang) }] },
       contents,
       tools: TOOLS,
       // На последнем круге запрещаем функции — модель обязана ответить текстом.

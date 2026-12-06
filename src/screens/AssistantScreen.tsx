@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { AiError, type AiResult } from '../ai'
-import { askAssistant, type AssistantTools, type GeminiContent } from '../ai/assistant'
+import type { AssistantTools } from '../ai/assistant'
+import { useAi } from '../ai/registry'
+import type { ProviderId } from '../settings/prefs'
 import { db, type MealType } from '../db/db'
 import { getFeatures, MEAL_LABEL, mealByTime, sumWater } from '../db/repo'
 import { macrosFor, searchFoods, sumEntries } from '../lib/food'
 import { dishItem, foodItem } from '../lib/items'
 import { searchOff } from '../lib/off'
-import { todayStr } from '../lib/date'
-import { getApiKey } from '../lib/secret'
+import { addDays, todayStr } from '../lib/date'
 import { effectiveTargets } from '../lib/targets'
 import type { Profile } from '../db/db'
-import { useAiModel, useApiKey } from '../components/AiSettings'
 import ReviewSheet from './ReviewSheet'
 
 export interface ChatMessage {
@@ -23,7 +23,9 @@ export interface ChatMessage {
 
 export interface ChatState {
   messages: ChatMessage[]
-  history: GeminiContent[]
+  /** История для ИИ — в формате провайдера, который её создал. */
+  history: unknown[]
+  provider?: ProviderId
 }
 
 export const EMPTY_CHAT: ChatState = { messages: [], history: [] }
@@ -64,6 +66,14 @@ function makeTools(onPropose: (r: AiResult, meal: MealType) => void): AssistantT
         ...(features.water ? { water_ml: sumWater(water), water_goal_ml: features.waterGoalMl } : {}),
       }
     },
+    async getWeekSummary() {
+      const today = todayStr()
+      const from = addDays(today, -6)
+      const entries = await db.entries.where('date').between(from, today, true, true).toArray()
+      const byDay: Record<string, { meal: string; name: string; grams: number }[]> = {}
+      for (const e of entries) (byDay[e.date] ??= []).push({ meal: MEAL_LABEL[e.meal], name: e.name, grams: e.grams })
+      return byDay
+    },
     proposeEntries(result, meal) {
       onPropose(result, MEALS.includes(meal as MealType) ? (meal as MealType) : mealByTime())
     },
@@ -71,8 +81,8 @@ function makeTools(onPropose: (r: AiResult, meal: MealType) => void): AssistantT
 }
 
 export default function AssistantScreen({ chat, setChat, onBack }: { chat: ChatState; setChat: (f: (c: ChatState) => ChatState) => void; onBack?: () => void }) {
-  const key = useApiKey()
-  const model = useAiModel()
+  const ai = useAi()
+  const key = ai.ready
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [review, setReview] = useState<number | null>(null)
@@ -92,8 +102,10 @@ export default function AssistantScreen({ chat, setChat, onBack }: { chat: ChatS
     setChat((c) => ({ ...c, messages: [...c.messages, userMsg] }))
     let proposal: ChatMessage['proposal']
     try {
-      const turn = await askAssistant(chat.history, msg, makeTools((result, meal) => (proposal = { result, meal })), { apiKey: getApiKey(), model })
-      setChat((c) => ({ history: turn.history, messages: [...c.messages, { id: idRef.current++, role: 'assistant', text: turn.reply, proposal }] }))
+      // История другого провайдера несовместима — начинаем разговор с ИИ заново (сообщения на экране остаются).
+      const history = chat.provider === ai.id ? chat.history : []
+      const turn = await ai.assistant(history, msg, makeTools((result, meal) => (proposal = { result, meal })))
+      setChat((c) => ({ history: turn.history, provider: ai.id, messages: [...c.messages, { id: idRef.current++, role: 'assistant', text: turn.reply, proposal }] }))
     } catch (e) {
       const text = e instanceof AiError ? e.message : 'Что-то пошло не так. Попробуйте ещё раз.'
       setChat((c) => ({ ...c, messages: [...c.messages, { id: idRef.current++, role: 'error', text }] }))
@@ -122,12 +134,12 @@ export default function AssistantScreen({ chat, setChat, onBack }: { chat: ChatS
 
       {!key ? (
         <div className="card notice warn">
-          Помощнику нужен бесплатный ключ Gemini: вкладка <b>Настройки</b> → «Распознавание по фото».
+          Помощнику нужен ИИ: <b>Настройки → ИИ</b> (Gemini — бесплатно) или «Демо».
         </div>
       ) : (
         <p className="muted small assistant-note">
-          Ищет в ваших продуктах и в базе Open Food Facts, иначе оценивает сам. Сообщения и данные дня отправляются в Google Gemini; история
-          чата не сохраняется. Один вопрос может занять 1–4 запроса из бесплатного лимита.
+          {ai.info.title}{ai.id === 'demo' ? '' : ` · ${ai.model}`}. Ищет в ваших продуктах и в Open Food Facts, иначе оценивает сам. Сообщения отправляются выбранному ИИ;
+          дневник — только если разрешено в Настройках. История чата не сохраняется. Один вопрос — 1–4 запроса к ИИ.
         </p>
       )}
 
@@ -166,7 +178,7 @@ export default function AssistantScreen({ chat, setChat, onBack }: { chat: ChatS
         <textarea
           rows={1}
           value={text}
-          placeholder={key ? 'Сообщение помощнику' : 'Нужен ключ Gemini'}
+          placeholder={key ? 'Сообщение помощнику' : 'Нужен ИИ — см. Настройки'}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
