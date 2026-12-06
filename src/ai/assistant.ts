@@ -107,6 +107,19 @@ export function assistantSystem(diaryAccess: boolean, lang: 'ru' | 'en' = 'ru'):
 }
 
 
+/**
+ * Общая обрезка истории для любого провайдера: оставляем последние N реплик пользователя целиком.
+ * Резать можно только перед текстовым сообщением пользователя — иначе ответ функции останется без вызова и API вернёт ошибку.
+ */
+export function trimAtUserText<T>(history: T[], isUserText: (m: T) => boolean, keepUserTurns = 6): T[] {
+  const starts: number[] = []
+  history.forEach((m, i) => {
+    if (isUserText(m)) starts.push(i)
+  })
+  if (starts.length <= keepUserTurns) return history
+  return history.slice(starts[starts.length - keepUserTurns])
+}
+
 /** Обрезаем старую историю, чтобы запросы не росли бесконечно. Режем только по сообщениям пользователя. */
 export function trimHistory(history: GeminiContent[], keepUserTurns = 6): GeminiContent[] {
   const starts: number[] = []

@@ -55,10 +55,16 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
 
 /** Модель провайдера: своя (из Настроек) или по умолчанию. */
 export function useModel(id: ProviderId): string {
-  const models = useLiveQuery(async () => (await db.settings.get('aiModels'))?.value as Record<string, string> | undefined, [])
-  const legacy = useLiveQuery(async () => (await db.settings.get('aiModel'))?.value as string | undefined, [])
+  return useModelState(id).model
+}
+
+/** Модель + признак, что настройки уже прочитаны (до этого запросы не отправляем). */
+export function useModelState(id: ProviderId): { model: string; loaded: boolean } {
+  const models = useLiveQuery(async () => (await db.settings.get('aiModels'))?.value as Record<string, string> | undefined ?? null, [])
+  const legacy = useLiveQuery(async () => (await db.settings.get('aiModel'))?.value as string | undefined ?? null, [])
+  const loaded = models !== undefined && legacy !== undefined
   const m = models?.[id] ?? (id === 'gemini' ? legacy : undefined)
-  return (m || PROVIDERS[id].provider.defaultModel).trim()
+  return { model: (m || PROVIDERS[id].provider.defaultModel).trim(), loaded }
 }
 
 export async function setModel(id: ProviderId, model: string) {
@@ -108,8 +114,8 @@ export function useAi() {
   const id = prefs.aiProvider
   const info = PROVIDERS[id]
   const key = useKey(id)
-  const model = useModel(id)
-  const ready = id === 'demo' || !!key
+  const { model, loaded } = useModelState(id)
+  const ready = id === 'demo' || (!!key && loaded)
   const opts = (signal?: AbortSignal) => ({ apiKey: id === 'demo' ? 'demo' : getApiKey(id), model, signal })
   // ИИ отвечает на языке интерфейса (ключи JSON не меняются).
   const hint = prefs.lang === 'en' ? '\n(Write name, dishName, comment and question in English.)' : ''

@@ -87,7 +87,7 @@ export default function ReviewSheet({
         const parts = rows.map((r) => ({ name: r.name.trim(), grams: parseNum(r.grams)!, per100: r.per100 }))
         const c = combineItems(parts)
         await addEntries([
-          { date, meal: mealSel, name: dishName.trim(), grams: c.grams, per100: c.per100, approx: true, ingredients: parts.map((x) => ({ name: x.name, grams: x.grams })), ...photo, ...demo },
+          { date, meal: mealSel, name: dishName.trim(), grams: c.grams, per100: c.per100, approx: rows.some((r) => r.ai), ingredients: parts.map((x) => ({ name: x.name, grams: x.grams })), ...photo, ...demo },
         ])
       } else {
         await addEntries(

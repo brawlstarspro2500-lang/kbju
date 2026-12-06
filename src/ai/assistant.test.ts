@@ -123,3 +123,20 @@ describe('доступ к дневнику', () => {
     expect(names).not.toContain('get_day_summary')
   })
 })
+
+describe('обрезка истории для Claude/OpenAI', () => {
+  it('режет только перед текстом пользователя — ответ функции не остаётся без вызова', async () => {
+    const { trimAtUserText } = await import('./assistant')
+    type M = { role: string; content: unknown }
+    const h: M[] = []
+    for (let i = 0; i < 8; i++) {
+      h.push({ role: 'user', content: 'q' + i })
+      h.push({ role: 'assistant', content: [{ type: 'tool_use', id: 't' + i }] })
+      h.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: 't' + i }] })
+      h.push({ role: 'assistant', content: 'a' + i })
+    }
+    const t = trimAtUserText(h, (m) => m.role === 'user' && typeof m.content === 'string', 3)
+    expect(t[0]).toEqual({ role: 'user', content: 'q5' })
+    expect(t).toHaveLength(12)
+  })
+})

@@ -8,7 +8,7 @@ import ProfileScreen from './screens/ProfileScreen'
 import AssistantScreen, { EMPTY_CHAT, type ChatState } from './screens/AssistantScreen'
 import UpdatePrompt from './components/UpdatePrompt'
 import { TabBar, type Tab } from './components/TabBar'
-import { usePrefs } from './settings/prefs'
+import { mergePrefs, usePrefs } from './settings/prefs'
 import { withTransition } from './design/motion'
 import { haptic, setHapticsEnabled } from './design/haptics'
 import { todayStr } from './lib/date'
@@ -31,7 +31,10 @@ export default function App() {
   }
   const theme = useSetting('theme')
   const prefs = usePrefs()
-  const prefsLoaded = useSetting('prefs') !== undefined
+  // Язык берём из того же запроса, что и признак «загружено», — иначе возможна гонка двух запросов.
+  const rawPrefs = useSetting('prefs')
+  const prefsLoaded = rawPrefs !== undefined
+  const savedLang = mergePrefs(rawPrefs).lang
   // Чат живёт, пока открыто приложение (переключение вкладок его не стирает), но не сохраняется.
   const [chat, setChat] = useState<ChatState>(EMPTY_CHAT)
 
@@ -61,9 +64,9 @@ export default function App() {
     }
     setHapticsEnabled(prefs.haptics)
     // Язык хранится и в настройках (переносится копией), и для быстрого старта — в localStorage.
-    if (prefsLoaded && prefs.lang !== currentLang()) switchLang(prefs.lang)
+    if (prefsLoaded && savedLang !== currentLang()) switchLang(savedLang)
     document.documentElement.lang = prefs.lang
-  }, [prefs.motion, prefs.haptics, prefs.lang, prefsLoaded])
+  }, [prefs.motion, prefs.haptics, prefs.lang, prefsLoaded, savedLang])
 
   useEffect(() => {
     window.scrollTo(0, 0)

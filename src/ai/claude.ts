@@ -3,7 +3,7 @@
 import { tr } from '../i18n'
 import type Anthropic from '@anthropic-ai/sdk'
 import type { AssistantConfig, AssistantTools, AssistantTurn } from './assistant'
-import { assistantSystem, MAX_TOOL_ROUNDS, runTool, toolDefs } from './assistant'
+import { assistantSystem, MAX_TOOL_ROUNDS, runTool, toolDefs, trimAtUserText } from './assistant'
 import { parseJsonText } from './gemini'
 import { parseFoodJson } from './parse'
 import { captionText, FOOD_SCHEMA, PHOTO_SYSTEM, SCORE_SCHEMA, SCORE_SYSTEM, scorePrompt, TEXT_SYSTEM } from './prompts'
@@ -122,7 +122,7 @@ export const claude: AiProvider = {
   async assistantTurn(history: unknown[], userText: string, tools: AssistantTools, opts: AiCallOptions, cfg: AssistantConfig): Promise<AssistantTurn> {
     const { m, c } = await client(opts)
     const defs: Anthropic.Beta.BetaTool[] = toolDefs(cfg.diaryAccess).map((d) => ({ name: d.name, description: d.description, input_schema: d.parameters as Anthropic.Beta.BetaTool.InputSchema }))
-    const messages = [...(history as Anthropic.Beta.BetaMessageParam[]).slice(-24), { role: 'user' as const, content: userText.trim().slice(0, 2000) }]
+    const messages = [...trimAtUserText(history as Anthropic.Beta.BetaMessageParam[], (m) => m.role === 'user' && typeof m.content === 'string'), { role: 'user' as const, content: userText.trim().slice(0, 2000) }]
     const { betas, fallbacks, effort } = extras(opts.model, 'medium')
     let requests = 0
     try {

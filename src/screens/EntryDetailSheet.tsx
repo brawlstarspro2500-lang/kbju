@@ -17,6 +17,7 @@ export default function EntryDetailSheet({ entry, onClose }: { entry: Entry; onC
   const [edit, setEdit] = useState(false)
   const [again, setAgain] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
+  const [savedAsFood, setSavedAsFood] = useState(false)
   const m = macrosFor(entry.per100, entry.grams)
   const pre = entry.approx ? '≈ ' : ''
 
@@ -80,7 +81,10 @@ export default function EntryDetailSheet({ entry, onClose }: { entry: Entry; onC
         </button>
         <button
           className="btn wide secondary"
+          disabled={savedAsFood}
           onClick={async () => {
+            if (savedAsFood) return
+            setSavedAsFood(true)
             await createFood({ name: entry.name, ...entry.per100, source: entry.approx ? 'ai' : 'user' })
             haptic('success')
             setMsg(tr("Сохранено в «Мои продукты» — теперь его можно найти поиском и добавить в избранное."))
@@ -137,7 +141,7 @@ export default function EntryDetailSheet({ entry, onClose }: { entry: Entry; onC
           approx={entry.approx}
           onClose={() => setAgain(false)}
           onSave={async (grams, meal) => {
-            await addEntry({ date: todayStr(), meal, name: entry.name, grams, per100: entry.per100, foodId: entry.foodId, dishId: entry.dishId, approx: entry.approx, ingredients: entry.ingredients })
+            await addEntry({ date: todayStr(), meal, name: entry.name, grams, per100: entry.per100, foodId: entry.foodId, dishId: entry.dishId, approx: entry.approx, ingredients: entry.ingredients, demo: entry.demo })
             haptic('success')
             setMsg(tr("Добавлено в сегодняшний дневник."))
           }}

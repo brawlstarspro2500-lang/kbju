@@ -1,7 +1,7 @@
 // OpenAI (платный, ключ пользователя). Responses API, запросы прямо из браузера.
 import { tr } from '../i18n'
 import type { AssistantConfig, AssistantTools, AssistantTurn } from './assistant'
-import { assistantSystem, MAX_TOOL_ROUNDS, runTool, toolDefs } from './assistant'
+import { assistantSystem, MAX_TOOL_ROUNDS, runTool, toolDefs, trimAtUserText } from './assistant'
 import { parseJsonText } from './gemini'
 import { fetchWithRetry } from './http'
 import { parseFoodJson } from './parse'
@@ -115,7 +115,7 @@ export const openai: AiProvider = {
 
   async assistantTurn(history: unknown[], userText: string, tools: AssistantTools, opts: AiCallOptions, cfg: AssistantConfig): Promise<AssistantTurn> {
     const defs = toolDefs(cfg.diaryAccess).map((d) => ({ type: 'function', name: d.name, description: d.description, parameters: d.parameters, strict: false }))
-    const input: Item[] = [...(history as Item[]).slice(-40), { role: 'user', content: userText.trim().slice(0, 2000) }]
+    const input: Item[] = [...trimAtUserText(history as Item[], (m) => m.role === 'user' && typeof m.content === 'string'), { role: 'user', content: userText.trim().slice(0, 2000) }]
     let requests = 0
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const last = round === MAX_TOOL_ROUNDS

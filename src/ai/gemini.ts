@@ -2,6 +2,7 @@
 // Ключ передаётся только в заголовке x-goog-api-key — не в адресе, не в логах.
 import { tr } from '../i18n'
 import { parseFoodJson } from './parse'
+import { fetchWithRetry } from './http'
 import { askAssistant, type GeminiContent } from './assistant'
 import { parseScore, scorePrompt, SCORE_SCHEMA, SCORE_SYSTEM, type DayScoreInput } from './score'
 import { AiError, type AiCallOptions, type AiImage, type AiProvider } from './types'
@@ -148,7 +149,7 @@ export async function call(opts: AiCallOptions, body: unknown): Promise<unknown>
   try {
     let res: Response
     try {
-      res = await fetchFn(BASE + encodeURIComponent(opts.model) + ':generateContent', {
+      res = await fetchWithRetry(fetchFn, BASE + encodeURIComponent(opts.model) + ':generateContent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': opts.apiKey },
         body: JSON.stringify(body),

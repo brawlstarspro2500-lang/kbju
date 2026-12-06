@@ -55,7 +55,7 @@ export default function RecentDishes({ today, hideKcal }: { today: string; hideK
           approx={pick.approx}
           onClose={() => setPick(null)}
           onSave={async (grams, meal) => {
-            await addEntry({ date: today, meal, name: pick.name, grams, per100: pick.per100, foodId: pick.foodId, dishId: pick.dishId, approx: pick.approx })
+            await addEntry({ date: today, meal, name: pick.name, grams, per100: pick.per100, foodId: pick.foodId, dishId: pick.dishId, approx: pick.approx, ingredients: pick.ingredients, demo: pick.demo })
             haptic('success')
           }}
         />
